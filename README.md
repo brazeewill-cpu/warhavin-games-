@@ -1,4 +1,4 @@
 # warhavin-games-
 mobile game 
 
-read write permission 
+read write permission given 
