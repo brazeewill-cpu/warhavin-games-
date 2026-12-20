@@ -155,22 +155,25 @@ export function getFloodVolume(state) {
   for (const tile of state.tiles) total += getFloodDepth(state, tile);
   return total;
 }
-function relaxEdge(tiles, depths, index, tile, next, fraction) {
+function relaxEdge(tiles, depths, index, tile, next, fraction, currentDepth) {
   const other = tiles[next];
   if (!occupied(other)) return;
-  const a = depths[index] || 0, b = depths[next] || 0;
+  const a = currentDepth ?? (depths[index] || 0), b = depths[next] || 0;
   const difference = tile.elevation + a - other.elevation - b;
   const towardNext = difference >= 0;
   const available = towardNext ? a : b;
   const amount = Math.min(available, Math.abs(difference) / 2 * fraction);
-  if (amount <= 0) return;
+  if (amount <= 0) return a;
   if (towardNext) {
-    depths[index] = a - amount;
+    const remaining = a - amount;
+    depths[index] = remaining;
     depths[next] = b + amount;
-  } else {
-    depths[next] = b - amount;
-    depths[index] = a + amount;
+    return remaining;
   }
+  const received = a + amount;
+  depths[next] = b - amount;
+  depths[index] = received;
+  return received;
 }
 
 function relax(state, wet, fraction) {
@@ -178,9 +181,10 @@ function relax(state, wet, fraction) {
   const depths = state.flood.depths;
   for (const index of wet) {
     const tile = tiles[index];
-    // The south transfer uses the depth left by the east transfer.
-    if (tile.x + 1 < width) relaxEdge(tiles, depths, index, tile, index + 1, fraction);
-    if (tile.y + 1 < height) relaxEdge(tiles, depths, index, tile, index + width, fraction);
+    // Only the east transfer can change this tile before its south transfer.
+    const afterEastDepth = tile.x + 1 < width
+      ? relaxEdge(tiles, depths, index, tile, index + 1, fraction) : undefined;
+    if (tile.y + 1 < height) relaxEdge(tiles, depths, index, tile, index + width, fraction, afterEastDepth);
   }
 }
 /** Positive steps return occupied indices in board order. Battle steps also

@@ -104,6 +104,8 @@ const configurations = [
   { name: 'wet-front-1010', width: 50, height: 20 },
   { name: 'wet-front-4010', width: 100, height: 40 },
 ];
+const candidateReusesDepth = (await readFile(candidatePath, 'utf8')).includes('const afterEastDepth =');
+const baselineReusesDepth = (await readFile(baselinePath, 'utf8')).includes('const afterEastDepth =');
 const trials = [];
 for (const { name, width, height } of configurations) {
   const initial = fixture(width, height);
@@ -156,8 +158,13 @@ for (const { name, initial, beforeSamplesMs, afterSamplesMs, finalStateSha256 } 
   assert.equal(depthWrites % 2, 0, 'A positive transfer writes two depths.');
   assert.equal(after.relaxEdge.wetEdgeAttempts, wetEdgeAttempts);
   assert.equal(after.relaxEdge.depthWrites, depthWrites);
-  assert.equal(before.relaxEdge.depthReads, 3 * wetEdgeAttempts + depthWrites / 2);
-  assert.equal(after.relaxEdge.depthReads, 2 * wetEdgeAttempts);
+  const shares = initial.tiles.filter((tile, index, tiles) =>
+    tile.slime > 0 && tile.x + 1 < width && tile.y + 1 < height
+    && tiles[index + 1].slime > 0 && tiles[index + width].slime > 0).length * 3;
+  const previousReads = 2 * wetEdgeAttempts - (baselineReusesDepth ? shares : 0);
+  assert.ok(before.relaxEdge.depthReads === previousReads
+    || before.relaxEdge.depthReads === 3 * wetEdgeAttempts + depthWrites / 2);
+  assert.equal(after.relaxEdge.depthReads, 2 * wetEdgeAttempts - (candidateReusesDepth ? shares : 0));
   results.push({
     fixture: name,
     wetCells,

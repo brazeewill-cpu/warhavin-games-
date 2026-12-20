@@ -5440,3 +5440,39 @@ occupied areas. The profile highlighted total validation cost in addition
 to range iteration. Preserve invalid-data detection if sharing work
 between validation and the solver. Use the established dense battle
 and seeded replay checks before the 0.90.0 modernization review.
+
+## 0.89.0 · Reuse depth during liquid relaxation · 2026-12-20 UTC
+
+Development candidate based on verified 0.88.0
+`3ada630bb9b448fa06a5be8f614a949bac5431e3`. Runtime and benchmark
+source is `2bbba25a110deba4d229172c9028262288d66e5b` on
+`performance/water-relaxation`.
+
+Within a fixed water substep, the south transfer reuses the current
+depth returned by the east transfer. The east edge still runs first.
+An absent or dry east neighbor leaves the south edge to read the
+current depth on demand. The existing solver validation, arithmetic
+order and save format remain intact.
+
+The transfer benchmark matched complete states in all 45 timed
+pairs. At 4,010 wet cells it measured 47,232 to 35,640 depth reads
+per 100 ms water call, with median time of about 1.446 to 1.351 ms.
+The two standalone battle comparisons reproduced complete state and
+showed faster medians for the two campaign fixtures. Dense combat
+timing was mixed. Its first median was about 6% slower, and its repeat
+was essentially flat. Phone performance remains unmeasured.
+
+The build uses offline cache 95 and Android code 91. Node validation
+passed 651 tests. The general and offline-hold Chromium suites passed
+nine scenarios total, including a level 83 win after 440 active
+seconds. All 2,200 coverage readings in the separate replay matched.
+The extracted browser ZIP passed `play.py --check`. The browser cache
+upgrade preserved automatic and manual saves and coverage. Eight
+launcher, ten Android tooling and three JVM tests passed. The debug
+APK matched the verified web build and kept the previous certificate.
+Android lint reported zero errors and the two existing warnings.
+
+This push is a development review for GitHub. The local verified
+delivery pointer continues to identify 0.88.0. Before promoting the
+next local release, finish recovery and device checks under the
+established delivery process. The 0.90.0 modernization review is next.
