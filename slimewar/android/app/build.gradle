@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.herogames.slimewar'
+    compileSdk 36
+
+    defaultConfig {
+        // Provisional identifier for local debug builds; ownership must be reviewed before release.
+        applicationId 'com.herogames.slimewar'
+        minSdk 29
+        targetSdk 36
+        versionCode 90
+        versionName '0.88.0'
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            // Release credentials and distribution are deliberately not configured.
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/gameAssets')
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+
+def gameRoot = rootProject.projectDir.parentFile
+def buildGame = tasks.register('buildGame', Exec) {
+    workingDir gameRoot
+    commandLine 'npm', 'run', 'modernization'
+    inputs.files(fileTree(gameRoot) {
+        include 'src/**', 'assets/**', 'scripts/build.mjs', 'index.html', 'styles.css',
+                'sw.js', 'manifest.webmanifest', 'package.json', 'package-lock.json',
+                'scripts/modernization.mjs', 'docs/modernization/*.json', 'android/app/build.gradle'
+    })
+    // Gradle creates declared output directories before Exec starts. The web
+    // builder owns/stages site atomically and must create its own marker first.
+    // This small local asset build therefore runs on each Android build.
+}
+
+def bundleGame = tasks.register('bundleGame', Sync) {
+    dependsOn buildGame
+    from new File(gameRoot, 'release/site')
+    into layout.buildDirectory.dir('generated/gameAssets/site')
+}
+
+tasks.named('preBuild').configure { dependsOn bundleGame }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.18.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}

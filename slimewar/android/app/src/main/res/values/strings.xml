@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Slimewar</string>
+    <string name="retry">Try again</string>
+    <string name="webview_required">Slimewar needs Android System WebView or Chrome version 99 or newer. Update your enabled WebView provider, then try again. The game itself is bundled for offline play.</string>
+    <string name="load_failed">The bundled game could not open. Your saved data has not been cleared. Try again, or restart the app.</string>
+    <string name="renderer_failed">Android stopped the game renderer. Your latest completed checkpoint remains on this device. Try again to restore it.</string>
+</resources>

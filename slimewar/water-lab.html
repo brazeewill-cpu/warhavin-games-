@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Slimewar water test scene</title>
+<style>body{font:1rem system-ui;margin:0;background:#102019;color:#edf5e8}main{max-width:900px;margin:auto;padding:20px}a{color:#bde780}h1{font-size:1.7rem}fieldset{border:1px solid #819c86;border-radius:12px;display:flex;flex-wrap:wrap;gap:12px;padding:14px}label{display:grid;gap:6px;flex:1 1 160px}button,select,input{font:inherit;min-height:48px;padding:6px;border:1px solid #a6bfaa;border-radius:8px}button{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #d8ff8c;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}canvas{display:block;width:100%;aspect-ratio:12/8;background:#1c332b;border:1px solid #819c86;border-radius:12px}dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}dd{margin:0;text-align:right}p{line-height:1.5}.note{color:#c1d4bf}</style></head>
+<body><main><a href="./index.html">Return to Slimewar</a><h1>Water test scene</h1>
+<p class="note">Development preview of gravity, buoyancy, currents and collisions. The rectangle is a sample test body. Its dimensions and density do not define the campaign Flood, which uses a separate liquid-head model. Campaign progress is unchanged.</p>
+<fieldset><legend>Sample parameters — changing a control resets this scene</legend>
+<label>Scenario<select id="lab-scenario"><option value="entry">Fall into water</option><option value="sink">Sink to the floor</option><option value="current">Move with the current</option><option value="exit">Exit through the surface</option><option value="collision">Land on a submerged platform</option></select></label>
+<label>Body density / water density<input id="lab-density" type="number" min="0.2" max="3" step="0.1" value="0.5"></label>
+<label>Horizontal current<input id="lab-current" type="number" min="-3" max="3" step="0.2" value="0.4"></label>
+<label>Water drag<input id="lab-drag" type="number" min="0" max="10" step="0.5" value="3"></label></fieldset>
+<div class="actions"><button id="lab-run" type="button">Run simulation</button><button id="lab-step" type="button">Step 0.25 seconds</button><button id="lab-reset" type="button">Reset scene</button></div>
+<canvas id="lab-canvas" role="img" aria-label="Paused water test scene. Water starts three units below the top."></canvas>
+<dl aria-label="Simulation readings"><dt>Simulation time</dt><dd id="lab-time">0.00 seconds</dd><dt>Submerged</dt><dd id="lab-submerged">0%</dd><dt>Body position</dt><dd id="lab-position"></dd><dt>Body velocity</dt><dd id="lab-velocity"></dd></dl>
+<p id="lab-status" role="status" aria-live="polite">Paused. Use Step or Run simulation.</p><p class="note">Coordinates increase rightward and downward. Water begins at y = 3; world bounds are 12 × 8 units. Readings and native buttons provide alternatives to the diagram. This test scene starts paused and stops when backgrounded.</p>
+<script type="module" src="./src/water-lab.js"></script></main></body></html>

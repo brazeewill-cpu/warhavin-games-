@@ -1,0 +1,21 @@
+{
+  "version": "0.81.0",
+  "versionCode": 83,
+  "cacheGeneration": 87,
+  "runtimeBytes": 509581,
+  "integritySha256": "e462d2bf7c900490f89f4e804f2960cd9e238fb75ed90455b4473978c642246b",
+  "summary": "Capture missions now show the flag ring, live defenders, Flood positions and hold time in Mission briefing. Selecting a tile opens paused inspection. The report shares battle rules and reads at most nine tiles. The save format and hold requirements are unchanged. Online launches can rebuild an evicted offline cache from the verified release.",
+  "verification": "630 Node, 18 Python, three JVM and 187 Chromium checks passed. The 300 seeded campaign wins included 100 exact matches to 0.80.0. All 250 objective comparisons, 30 replay snapshots and 18 large-text taps passed. Offline recovery restored all 36 URLs and both saves. Runtime size increased by 9806 bytes across the same 34 files. The ZIP grew 3045 bytes and the debug APK grew 3604. Physical Android acceptance remains open.",
+  "open": {
+    "android-upgrade": "Check 81 to 82 and 82 to 83 on an authorized Android device. Verify offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure sustained phone performance and campaign balance on late levels with dense Flood coverage.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "mobile-navigation": "Keep Pause reachable when the map and commands are far apart. At 320 by 640, Pause was 688 pixels above the screen with the map centered.",
+    "late-activation": "Revalidate the original action at click time. Switching panels after pointer release spent 73 resources on an old upgrade in a Chromium regression probe."
+  },
+  "resolved": {
+    "offline-inventory": "The cold-start reproduction went from zero recovered URLs and an offline navigation failure to 36 matching URLs and an identical paused battle after restart. The worker keeps one SHA-256 digest per scope. It rejects changed inventories and damaged files. A failed marker write preserves existing files, overlapping launches share one repair and sibling installations remain available. Cold recovery requires the stored digest and an online visit to the matching release."
+  }
+}

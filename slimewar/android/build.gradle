@@ -1,0 +1,42 @@
+// The Android plugin's tools are a separate classpath from the game's runtime.
+// Keep the related Netty and Bouncy Castle modules aligned within each family.
+buildscript {
+    dependencies {
+        constraints {
+            classpath 'org.apache.commons:commons-compress:1.28.0'
+            classpath 'org.jdom:jdom2:2.0.6.1'
+            classpath 'org.bitbucket.b_c:jose4j:0.9.7'
+            classpath 'com.google.guava:guava:33.8.0-jre'
+            // Guava no longer pulls in the pre-existing annotation version.
+            classpath 'org.checkerframework:checker-qual:3.43.0'
+            ['bcpkix', 'bcprov', 'bcutil'].each { module ->
+                classpath "org.bouncycastle:${module}-jdk18on:1.87"
+            }
+            ['buffer', 'codec', 'codec-http', 'codec-http2', 'codec-socks', 'common',
+             'handler', 'handler-proxy', 'resolver', 'transport', 'transport-native-unix-common'].each { module ->
+                classpath "io.netty:netty-${module}:4.1.142.Final"
+            }
+        }
+    }
+}
+
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}
+
+// Export selected versions for the local Maven advisory comparison. Older
+// checksums in verification-metadata.xml do not describe the active graph.
+tasks.register('writeBuildInventory') {
+    def inventory = layout.buildDirectory.file('reports/build-classpath.txt')
+    doLast {
+        def classpath = project.buildscript.configurations.classpath
+        def modules = classpath.incoming.resolutionResult.allComponents
+            .collect { it.id }
+            .findAll { it instanceof ModuleComponentIdentifier }
+            .collect { it.toString() }
+            .sort()
+        def file = inventory.get().asFile
+        file.parentFile.mkdirs()
+        file.setText(modules.join('\n') + '\n', 'UTF-8')
+    }
+}

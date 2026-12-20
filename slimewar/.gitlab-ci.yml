@@ -1,0 +1,10 @@
+image: node:24.22.1-bookworm-slim
+stages: [verify]
+verify:
+  stage: verify
+  script:
+    - npm ci --offline --ignore-scripts --no-audit --no-fund
+    - npm run validate
+  artifacts:
+    paths: [release/site]
+    expire_in: 7 days

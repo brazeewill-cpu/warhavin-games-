@@ -1,0 +1,32 @@
+PLAY SLIMEWAR IN YOUR BROWSER
+
+1. Extract the entire playable ZIP to one folder.
+2. Open a terminal in that folder. Run the command for your system.
+
+   Linux or macOS     python3 play.py
+   Windows            py play.py
+
+3. Open http://localhost:3000/ if your browser window does not open.
+   Keep the launcher running while you play. Press Ctrl+C to stop it.
+
+Python 3 runs the launcher with its standard library. Setup needs no npm
+install or internet connection. To verify the extracted files without
+starting the server, add --check to the command above.
+
+The game stores saves in the current browser profile for this exact URL.
+Keep using http://localhost:3000/ to continue from the same local saves.
+An explicit --port changes the URL and gives the game a separate save area.
+Use an exported portable save code to move a battle between save areas.
+
+The launcher checks the port on IPv4 and IPv6 localhost when both are
+available. If either address is busy, check whether Slimewar is already
+open there. Close an older launcher before starting this copy at the same
+address.
+
+An installed browser copy can use its cached game files during a temporary
+server error. Keep using the same browser profile and URL to reach those
+files and your saves.
+
+If the page shows Retry startup, reconnect or restart the launcher first.
+Use --check if you suspect a missing file, then extract the full ZIP again
+if the check fails. Retry reopens the game at the same save origin.

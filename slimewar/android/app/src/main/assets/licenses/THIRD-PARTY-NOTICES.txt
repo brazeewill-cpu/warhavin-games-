@@ -1,0 +1,49 @@
+Slimewar Android — third-party runtime notices
+
+This APK includes the following unmodified open-source runtime libraries.
+Their published Maven POMs identify the Apache License, Version 2.0.
+The complete license is reproduced in Apache-2.0.txt. These notices do not
+change the license of Slimewar's original source or assets.
+
+AndroidX — The Android Open Source Project and its contributors
+Source: https://android.googlesource.com/platform/frameworks/support
+  androidx.webkit:webkit:1.18.0
+  androidx.core:core:1.1.0
+  androidx.versionedparcelable:versionedparcelable:1.1.0
+  androidx.collection:collection:1.0.0
+  androidx.annotation:annotation-jvm:1.8.1
+  androidx.annotation:annotation-experimental:1.3.0
+  androidx.lifecycle:lifecycle-runtime:2.0.0
+  androidx.lifecycle:lifecycle-common:2.0.0
+  androidx.arch.core:core-common:2.0.0
+WebKit's original published license file is also retained verbatim as
+androidx-webkit-LICENSE.txt.
+
+Kotlin standard library — JetBrains and Kotlin Programming Language contributors
+Source: https://github.com/JetBrains/kotlin/tree/v1.7.10
+  org.jetbrains.kotlin:kotlin-stdlib:1.7.10
+  org.jetbrains.kotlin:kotlin-stdlib-common:1.7.10
+
+JetBrains annotations — JetBrains
+Source: https://github.com/JetBrains/java-annotations
+  org.jetbrains:annotations:13.0
+
+JSpecify annotations — JSpecify contributors
+Source: https://github.com/jspecify/jspecify
+  org.jspecify:jspecify:1.0.0
+
+Provenance and scope
+These versions come from the generated debug runtime/package dependency model.
+All thirteen corresponding cached POM license declarations were inspected.
+The original runtime AARs/JARs, including nested classes.jar archives, were
+inspected for LICENSE/NOTICE entries. WebKit's LICENSE was present and copied;
+no NOTICE text was found inside those inspected binary distributions. Upstream
+source repositories may contain additional notices; their complete source
+notice inventory has not been verified in this execution. No claim about the
+absence of notices from upstream source repositories is made.
+
+runtime-components.json records the exact Maven coordinates, authoritative
+POM URLs and SHA-256 hashes of the inspected POMs for future dependency review.
+Android's system WebView is provided by the device and is not bundled here.
+Build-only Gradle/AGP/JDK/SDK and JVM-test JUnit artifacts are not APK runtime
+libraries and are outside this inventory.

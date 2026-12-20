@@ -1,0 +1,26 @@
+{
+  "version": "0.80.0",
+  "versionCode": 82,
+  "cacheGeneration": 86,
+  "runtimeBytes": 499775,
+  "integritySha256": "2bb6ec2053381df60e572e8eb8165aa557834ce372f4208977cd15b2aca70308",
+  "summary": "The 0.71–0.80 cycle improved launch recovery, supply and upgrade previews, pause timing, map controls, battle efficiency and reproducible packaging. The 0.80.0 update fixed offscreen purchases and stale camera jumps.",
+  "verification": "The 2026-12-12 delivery at bdf9a09491a628a8ef7b4be0533b429b77d568fe passed 609 Node, 10 Android tooling, 8 launcher, 3 JVM and 180 Chromium checks. Compared with 0.70.0 at 00620a5bc7412a148f3c4ea49673c05f5217c2ee, the automated total grew from 585 to 630 and browser coverage from 163 to 180. See the 0.80.0 entry in REBUILD_LOG.md and docs/READINESS.md for scope.",
+  "open": {
+    "android-upgrade": "On an authorized device, upgrade code 81 to 82 and check offline launch, process death and all ten slots. Repeat for the candidate update.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure sustained phone performance and campaign balance on late levels with dense Flood coverage.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "offline-inventory": "Investigate recovery after the entire installed cache is lost. Preserve inventory validation and sibling installations.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update."
+  },
+  "resolved": {},
+  "review": {
+    "gameplay": "Compared with 0.79.0, a 150-second campaign replay matched all 30 states, including five rally orders, four paid upgrades and restored runs. Balance and soldier timers stayed unchanged.",
+    "accessibility": "The inspection suite checked five offscreen cursor positions. Held Enter spent nothing. A fresh press bought exactly one cannon. Home and Overview superseded stale navigation. Physical assistive technology tests remain open.",
+    "savesAndOffline": "The upgrade from cache 85 to 86 restored a paused battle and both saves. Three same-origin installations restarted offline. The signed-APK asset simulation preserved saves under Android's content policy. Device upgrade testing remains open.",
+    "performance": "From 0.70.0 to 0.80.0 the site grew from 486873 to 499775 bytes, the ZIP from 148349 to 156971 bytes including the launcher, and the APK from 3433283 to 3438317 bytes. Against 0.79.0, the 200-tower ordinary step reduced tower reads from 1000 to 600 and all eleven rendered scenes matched pixel for pixel. Phone timing remains unmeasured.",
+    "security": "The December 12 OSV snapshot matched zero advisories across 130 build, 14 runtime and two additional test entries. npm had no third-party dependencies. The APK requested zero permissions. Chrome and SDK internals are outside the advisory scan.",
+    "toolingAndDelivery": "Node 24.22.1, npm 11.9.0, Python 3.12.14 and Gradle 8.14.9. Git bundle recovery reproduced the playable ZIP. Offline assembly from the source ZIP reproduced the APK with the existing debug certificate. Lint had zero errors and two warnings for API 33 Back and WebView JavaScript."
+  }
+}

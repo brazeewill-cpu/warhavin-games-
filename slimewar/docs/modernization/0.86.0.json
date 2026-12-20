@@ -1,0 +1,17 @@
+{
+  "version": "0.86.0",
+  "versionCode": 88,
+  "cacheGeneration": 92,
+  "runtimeBytes": 527076,
+  "integritySha256": "09e4a121883f6f713e0025f4c086ac325c6c5230a954f229e78ed6a0634fce91",
+  "summary": "Reuse the final simulation step’s Flood coverage for the live display. Account for source return after the defeat check. Retain the independent board query for changes outside a step and early battle endings. Show the 80% defeat threshold and preserve the distinction between a safe position and defeat in the progress description and debrief.",
+  "verification": "All eight board pass tests passed, including the original five state digests. The level 83 comparison matched every one of 2,200 readings and all three save hashes against 0.85.0. A paired probe measured 20,000 fewer tile reads for one display update. Physical phone performance remains unmeasured. Chromium showed 79.99% after loading, resuming and reloading, including the accessible description. Checked the last safe ratio at every meadow size up to 20,000 cells.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 88 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update."
+  },
+  "resolved": {}
+}

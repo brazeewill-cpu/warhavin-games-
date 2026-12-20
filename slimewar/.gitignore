@@ -1,0 +1,10 @@
+node_modules/
+release/
+coverage/
+*.log
+.DS_Store
+.android-tools/
+android/.gradle/
+android/**/build/
+android/local.properties
+**/__pycache__/

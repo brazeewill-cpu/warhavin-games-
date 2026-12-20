@@ -1,0 +1,20 @@
+{
+  "version": "0.82.0",
+  "versionCode": 84,
+  "cacheGeneration": 88,
+  "runtimeBytes": 515285,
+  "integritySha256": "04239ed88aa8262725cb90693b7fe9b0b8f3616ffbe623f1d3e921344534edea",
+  "summary": "A fixed battle bar keeps health, resources, Pause and Save visible. Map and Orders move focus without committing a draft. Untouched views refit the mission on rotation. Purchases recheck the original press at activation. Pausing cancels the obsolete Flood start announcement.",
+  "verification": "All 654 Node, Python and JVM tests and 194 Chromium scenarios passed, including six stale input cases and 66 layouts. All 24 opening views fit. Two touch runs restored level 3 and slot 10 offline. The 34 files grew by 5,704 bytes. The six-second cannon strategy won 283 of 300 trials. All 16 timed-out captures recovered with a pulse and a replacement defense. Physical device checks remain open.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 84 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure sustained phone performance and campaign balance on late levels with dense Flood coverage.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update."
+  },
+  "resolved": {
+    "mobile-navigation": "The 320 pixel viewport previously placed Pause 688 pixels above the screen. The battle bar keeps five controls reachable and preserves the board position on pause. All 24 sampled opening views include the mission landmarks, up from four in the layout prototype.",
+    "late-activation": "Real Chromium clicks after panel changes, pause, Space release or Enter focus loss retained all 930 resources. A fresh tap spent 73 once. A fresh Space activation and independent assistive clicks still work."
+  }
+}

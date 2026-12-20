@@ -1,0 +1,118 @@
+/** Flag scouting shares the inspection harness and uses ordinary battle controls. */
+const assert = require('node:assert/strict');
+
+module.exports = async function flagRecovery({ scenario, seed, stats, saved, battleDigest, frame, idle, pause, openZone, tapPoint }) {
+  const small = { mobile: true, viewport: { width: 320, height: 568 } };
+  await scenario('flag pulse requires a live on-flag tap and ignores off-target input', async page => {
+    const { neutral, core } = await seed(page, {
+      wave: true, contested: true, largeText: true, highContrast: true,
+    });
+    const before = await battleDigest(page);
+    await openZone(page, /Contested/);
+    const aim = page.locator('#flag-pulse');
+    assert.equal(await aim.getAttribute('aria-describedby'), 'flag-guidance');
+    assert.ok(await page.locator('#menu').evaluate(m => m.scrollWidth <= m.clientWidth + 1));
+    await aim.tap();
+    await frame(page);
+    const pulse = page.locator('#pulse-button');
+    assert.equal(await pulse.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual((await stats(page)).cursor, neutral);
+    await tapPoint(page, neutral);
+    await idle(page);
+    assert.equal(await battleDigest(page), before, 'paused tap must not cast');
+    await pulse.tap();
+    await frame(page);
+    assert.equal(await pulse.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#scout-target').isVisible(), false);
+    await openZone(page, /Contested/);
+    await aim.tap();
+    await page.locator('#resume-button').tap();
+    await tapPoint(page, { x: neutral.x - 1, y: neutral.y });
+    await page.locator('#focus-home').tap();
+    await frame(page);
+    await page.locator('#battlefield').press('Enter');
+    await pause(page);
+    assert.equal((await saved(page)).purgeCooldown, 0);
+    assert.deepEqual((await stats(page)).cursor, { x: core.x, y: core.y });
+    await pause(page, false);
+    await page.locator('#focus-objective').tap();
+    await frame(page);
+    await tapPoint(page, neutral);
+    await pause(page);
+    const after = await saved(page);
+    assert.ok(after.purgeCooldown > 0 && after.purgeCooldown <= 25);
+    assert.equal(after.tiles[neutral.y * after.width + neutral.x - 1].slime, 0);
+    assert.equal(after.towers.length, 0);
+    await openZone(page, /Unoccupied/);
+    assert.equal(await aim.count(), 0);
+    assert.equal(await page.locator('#flag-cannon').count(), 1);
+    return { pausedTapBlocked: true, cancelClearsPreview: true, offTargetRejected: true, liveCast: true };
+  }, small);
+
+  await scenario('flag briefing rechecks cooldown, price and disconnected replay controls', async page => {
+    const aim = page.locator('#flag-pulse');
+    await seed(page, { contested: true });
+    await openZone(page, /Contested/);
+    assert.equal(await aim.count(), 0);
+    assert.match(await page.locator('#flag-guidance').textContent(), /Start defending/);
+    await seed(page, { mode: 'replay', wave: true, contested: true, cooldown: .1 });
+    await openZone(page, /Contested/);
+    assert.equal(await aim.count(), 0);
+    assert.match(await page.locator('#flag-guidance').textContent(), /1 active second\./);
+    await seed(page, { mode: 'replay', wave: true, contested: true });
+    await openZone(page, /Contested/);
+    const old = await aim.elementHandle();
+    const before = await battleDigest(page);
+    await page.locator('#menu-close').click();
+    await openZone(page, /Contested/);
+    await old.evaluate(b => b.click());
+    assert.ok(await page.locator('#menu').isVisible());
+    assert.equal(await page.locator('#pulse-button').getAttribute('aria-pressed'), 'false');
+    await aim.press('Enter');
+    await page.locator('#battlefield').press('Enter');
+    assert.equal(await battleDigest(page), before);
+    await page.locator('#resume-button').press('Enter');
+    await page.keyboard.press('Enter');
+    await pause(page);
+    assert.ok((await saved(page)).purgeCooldown > 0);
+    await seed(page, { coins: 69 });
+    await openZone(page, /Unoccupied/);
+    assert.match(await page.locator('#flag-guidance').textContent(), /1 more resource\b/);
+    await page.locator('#flag-cannon').press('Enter');
+    assert.match(await page.locator('#scout-guidance').textContent(), /1 more resource\b/);
+    await page.locator('#resume-button').press('Enter');
+    await page.keyboard.press('Enter');
+    await pause(page);
+    const poor = await saved(page);
+    assert.equal(poor.coins, 69);
+    assert.equal(poor.towers.length, 0);
+    return { cooldown: true, staleAimRejected: true, keyboardCast: true, shortfall: 1 };
+  });
+
+  await scenario('a scouted flag site respects draft confirmation and spends once', async page => {
+    await seed(page, { coins: 70, planBuild: true });
+    await openZone(page, /Unoccupied/);
+    await page.locator('#flag-cannon').tap();
+    await frame(page);
+    const { cursor, paused } = await stats(page);
+    assert.ok(paused && cursor);
+    assert.match(await page.locator('#scout-guidance').textContent(), /Confirm the draft/);
+    await tapPoint(page, cursor);
+    assert.equal((await stats(page)).planning.proposal, null);
+    await page.locator('#resume-button').tap();
+    await tapPoint(page, cursor);
+    await idle(page);
+    assert.deepEqual((await stats(page)).planning.proposal, { type: 'bolt', ...cursor });
+    assert.equal((await saved(page)).coins, 70);
+    await page.locator('#view-orders').tap();
+    await page.locator('#build-plan-confirm').tap();
+    await idle(page);
+    const built = await saved(page);
+    assert.equal(built.coins, 0);
+    assert.deepEqual(built.towers.map(({ type, x, y }) => ({ type, x, y })), [{ type: 'bolt', ...cursor }]);
+    assert.equal(await page.locator('#objective-value').innerText(), '0 / 30 seconds · Ready');
+    await openZone(page, /Ready/);
+    assert.equal(await page.locator('#flag-pulse').count(), 0);
+    return { draftHonored: true, liveOrderCost: 70, towers: 1 };
+  }, small);
+};

@@ -1,0 +1,17 @@
+{
+  "version": "0.84.0",
+  "versionCode": 86,
+  "cacheGeneration": 90,
+  "runtimeBytes": 523399,
+  "integritySha256": "ba7cccb4fcb510a6c042b18c3c69f3a7894d26f59675d799bf5504a4c2e5979a",
+  "summary": "Keep the objective, progress and flag status visible with the map and commands. The status follows the live ring after loads and player actions, including before the first active tick.",
+  "verification": "The 0.83.0 timer ended 19 pixels above the viewport. The corrected 390 × 844 layout showed the full timer and board. All 658 Node, Python and JVM checks and 107 targeted Chromium scenarios passed. Two offline level 83 replays completed the 440-second hold, including 44 samples across 14 sizes at double speed. The ZIP grew by 821 bytes. Physical Android tests remain open.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 86 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update."
+  },
+  "resolved": {}
+}

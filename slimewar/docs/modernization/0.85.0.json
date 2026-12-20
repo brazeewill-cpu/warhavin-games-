@@ -1,0 +1,17 @@
+{
+  "version": "0.85.0",
+  "versionCode": 87,
+  "cacheGeneration": 91,
+  "runtimeBytes": 525857,
+  "integritySha256": "8ad2bbb99d09b17e26d1eea8c91292c2b627ee6b37d695c4afa80a01ce5b623b",
+  "summary": "Distinguish destroyed campaign sources from survival regrowth on the map, in source inspection and below the battlefield. The countdown updates at the same boundary as the map marker. Live sources retain their health, expansion points and depth.",
+  "verification": "Reproduced false pressure at zero HP, a one-second discrepancy at 60 Hz and stale inspection after changing Freeze Flood. All 643 Node, 18 Python, nine expedition and standalone offline hold checks passed. Chromium read the same paused countdown in the header, panel, inspection and accessible map label. The ZIP grew by 816 bytes. Physical Android remains untested.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 87 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update."
+  },
+  "resolved": {}
+}
