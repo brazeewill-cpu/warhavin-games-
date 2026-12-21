@@ -5476,3 +5476,34 @@ This push is a development review for GitHub. The local verified
 delivery pointer continues to identify 0.88.0. Before promoting the
 next local release, finish recovery and device checks under the
 established delivery process. The 0.90.0 modernization review is next.
+
+## 0.89.1 · Mission help during battle · 2026-12-21 UTC
+
+Continued from the GitHub 0.89.0 development snapshot at local
+`e7d76fea7caf7422b62af51b0ccd907520d9425b`. The canonical verified
+local delivery remains 0.88.0. The runtime change is
+`f67fadfb455b4f5687e83caefe3fa50d5a548643` on
+`gameplay/mission-playability`.
+
+Campaign and replay players can open the live briefing from Help
+beside the sticky objective. This reuses cannon scouting, assault
+advice and contested flag recovery. Opening Help pauses the battle.
+Closing it returns focus to Help while the battle remains paused.
+The action spends no resources. The briefing remains available from
+the mission strip and menu.
+
+The first layout clipped the map in short landscape and wrapped the
+objective at 280 pixels. The landscape map now fits below the taller
+controls. On narrow screens the decorative flag yields space to
+the objective text and the 48-pixel Help target. All 66 checked
+layouts fit, with standard and large text and high contrast.
+
+A normal-action audit won all 27 sampled campaign runs on three
+seeds across levels 1, 2, 49, 50, 83, 97, 98, 99 and 100. Results
+and checkpoint hashes matched 0.89.0. The level 83 offline hold
+paused at five seconds when Help opened, resumed, and won at 440.
+The browser cache upgrade from 95 to 96 retained both saves and
+coverage. All 651 Node tests and eight Python launcher tests passed.
+The Android code 92 build passed its three JVM tests and matched the
+verified browser assets. Physical device and assistive-input checks
+remain open.

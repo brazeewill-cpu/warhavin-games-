@@ -108,6 +108,13 @@ async function play(browser, origin, encoded) {
   });
   await advance(30, 100);
   await check(5);
+  await tap('#objective-help');
+  await page.locator('#menu-title').filter({ hasText: 'Mission briefing' }).waitFor();
+  assert.equal(await page.locator('#pause-button').getAttribute('aria-pressed'), 'true');
+  await advance(15, 100);
+  await tap('#menu-close');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'objective-help');
+  await check(5);
   await reload();
   await tap('#view-map');
   await check(5);

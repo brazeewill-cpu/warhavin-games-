@@ -128,3 +128,12 @@ has at least 48 CSS pixels in each dimension. The level 83 case checks
 the paused timer and progress after zoom, rotation and reload. Another
 case checks a contested ring before its first tick and switches between
 capture, assault and timed survival.
+
+## Mission help from the battle bar
+
+The Help button beside the live objective opens the mission briefing on
+active campaign and replay missions. It pauses battle time and preserves the
+reserve. Use the briefing to scout near the source or find out how to clear a
+contested flag. Close it to return focus to Help, then resume when ready.
+On the narrowest screens, the decorative flag icon yields space to keep
+the objective text and Help visible together.

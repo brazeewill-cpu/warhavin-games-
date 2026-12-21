@@ -709,6 +709,9 @@ $('#view-map').addEventListener('click',()=>visitBattleSection(true));
 $('#view-orders').addEventListener('click',()=>visitBattleSection(false));
 $('#menu-button').addEventListener('click',()=>openMenu('main'));
 $('#mission-briefing-button').addEventListener('click',()=>openMenu('briefing'));
+$('#objective-help').addEventListener('click',()=>{
+  if(canOpenObjectiveHelp()&&!$('#menu').open&&!document.hidden)openMenu('briefing');
+});
 $('#save-button').addEventListener('click',()=>openMenu('saves'));
 $('#pause-button').addEventListener('click',()=>pause());$('#resume-button').addEventListener('click',()=>pause(false));
 $('#start-button').addEventListener('click',()=>{
@@ -1416,7 +1419,11 @@ function renderBuildPlanning(){
 function captureStatus(contested,friendly,holdTime){
   return contested?'Contested':!friendly?'Unoccupied':holdTime>0?'Holding':'Ready';
 }
+function canOpenObjectiveHelp(){
+  return hasRun&&!faulted&&['campaign','replay'].includes(state.mode)&&['build','wave'].includes(state.phase);
+}
 function renderObjective(){
+  $('#objective-help').hidden=!canOpenObjectiveHelp();
   const {type,holdTime,holdRequired}=state.objective;
   const progress=$('#objective-progress');
   $('#flag-icon').toggleAttribute('hidden',type!=='capture');

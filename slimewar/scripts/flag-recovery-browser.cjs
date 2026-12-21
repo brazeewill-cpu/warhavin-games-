@@ -8,7 +8,18 @@ module.exports = async function flagRecovery({ scenario, seed, stats, saved, bat
       wave: true, contested: true, largeText: true, highContrast: true,
     });
     const before = await battleDigest(page);
-    await openZone(page, /Contested/);
+    const help = page.getByRole('button', { name: 'Mission help' });
+    await page.locator('#battlefield').scrollIntoViewIfNeeded();
+    const bounds = await help.boundingBox();
+    assert.ok(bounds.width >= 48 && bounds.height >= 48);
+    await help.tap();
+    await page.locator('#capture-zone-status').filter({ hasText: 'Contested' }).waitFor();
+    assert.equal((await stats(page)).paused, true);
+    await page.locator('#menu-close').tap();
+    assert.equal(await help.evaluate(button => document.activeElement === button), true);
+    await help.press('Enter');
+    await page.locator('#capture-zone-status').filter({ hasText: 'Contested' }).waitFor();
+    assert.equal(await battleDigest(page), before, 'mission help preserves the battle and reserve');
     const aim = page.locator('#flag-pulse');
     assert.equal(await aim.getAttribute('aria-describedby'), 'flag-guidance');
     assert.ok(await page.locator('#menu').evaluate(m => m.scrollWidth <= m.clientWidth + 1));

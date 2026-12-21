@@ -41,8 +41,15 @@ async function layout(page) {
         throw Error(label.textContent+' does not fit at '+innerWidth+' × '+innerHeight);
       }
     }
-    return {buttons,scrollY,focus:document.activeElement.id,
+    const help = document.querySelector('#objective-help');
+    const target = help.getBoundingClientRect();
+    const helpFits = target.width>=48 && target.height>=48 &&
+      target.left>=0 && target.right<=innerWidth+1 &&
+      help.contains(document.elementFromPoint(target.x+target.width/2,target.y+target.height/2));
+    return {buttons,scrollY,focus:document.activeElement.id,helpFits,
       readable,objective:objective.textContent,progress:meter.value,
+      objectiveBounds:[label.x,label.y,label.width,label.height], objectiveLineHeight:getComputedStyle(objective).lineHeight,
+      objectiveReceiver:document.elementFromPoint(label.x+label.width/2,label.y+label.height/2)?.id,
       mapFits:map.top>=row.bottom && map.bottom<=innerHeight+1,
       overflow:document.documentElement.scrollWidth>innerWidth+1};
   });
@@ -109,7 +116,8 @@ module.exports = async function battleNavigation({scenario,frame,seed,stats,idle
         await frame(page);
         const view=await layout(page);
         assert.equal(Object.keys(view.buttons).length,5);
-        assert.ok(view.readable,'objective fits at '+width+' × '+height);
+        assert.ok(view.readable,'objective fits at '+width+' × '+height+' '+JSON.stringify(view));
+        assert.ok(view.helpFits,'mission help is reachable at '+width+' × '+height);
         assert.ok(view.mapFits&&!view.overflow,'map fits at '+width+' × '+height);
       }
     }
@@ -166,7 +174,11 @@ module.exports = async function battleNavigation({scenario,frame,seed,stats,idle
       const view=await layout(page);
       assert.ok(view.readable && view.mapFits);
       assert.equal(view.objective,expected);
-      assert.equal(await page.locator('#flag-icon').isVisible(),config.level===99);
+      const flag = page.locator('#flag-icon');
+      assert.equal(await flag.getAttribute('hidden') === null,config.level===99);
+      // The decorative flag yields room for the label and Help at 280 px.
+      assert.equal(await flag.isVisible(),false);
+      assert.equal(await page.locator('#objective-help').isVisible(), !config.custom);
       assert.equal(await battleDigest(page),original);
     }
     return {modes:4,liveRing:true,ordersVisible:true};
