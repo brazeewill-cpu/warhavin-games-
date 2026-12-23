@@ -134,6 +134,7 @@ capture, assault and timed survival.
 The Help button beside the live objective opens the mission briefing on
 active campaign and replay missions. It pauses battle time and preserves the
 reserve. Use the briefing to scout near the source or find out how to clear a
-contested flag. Close it to return focus to Help, then resume when ready.
+contested flag. Close it to return focus to Help and stay paused. During an active wave,
+choose **Resume battle** to return focus to the battlefield and continue.
 On the narrowest screens, the decorative flag icon yields space to keep
 the objective text and Help visible together.

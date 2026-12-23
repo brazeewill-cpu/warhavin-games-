@@ -5507,3 +5507,31 @@ coverage. All 651 Node tests and eight Python launcher tests passed.
 The Android code 92 build passed its three JVM tests and matched the
 verified browser assets. Physical device and assistive-input checks
 remain open.
+
+## 0.89.2 · Resume from the mission briefing · 2026-12-23 UTC
+
+Continued from `a4507fbf7695a19833ead3bcb9503b0e227e408a`, the
+0.89.1 development snapshot on local branch
+`gameplay/mission-playability`. The final runtime commit for this
+increment is `8f1dbb4ff7ab682d73ff72eabed8ad20aa9c9b6a`.
+The local verified release remains 0.88.0.
+
+A paused active wave now offers **Resume battle** in the briefing.
+The action closes the briefing, resumes through the existing pause
+handler, and focuses the battlefield. During preparation, the
+briefing cannot start a wave. The existing Close action leaves the
+game paused and returns focus to its opener. Detached controls
+cannot change the current battle.
+
+The first offline hold test caught a scroll position left by changing
+speed. Resume now uses the existing Map navigation to bring the
+battlefield back into view. At double speed, the level 83 test resumed
+at five seconds, restored map focus, and completed the 440-second hold
+offline. Preparation and detached controls were checked in the flag
+recovery browser suite.
+
+The browser upgrade from cache 96 to 97 preserved the automatic and
+manual saves and their coverage. The extracted package passed the
+launcher integrity check. The Android code 93 debug build passed its
+three JVM tests and matched the browser assets. Physical phone
+installation and assistive input remain open.

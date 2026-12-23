@@ -65,6 +65,7 @@ module.exports = async function flagRecovery({ scenario, seed, stats, saved, bat
     await seed(page, { contested: true });
     await openZone(page, /Contested/);
     assert.equal(await aim.count(), 0);
+    assert.equal(await page.locator('#briefing-resume').count(), 0, 'the briefing cannot start a wave');
     assert.match(await page.locator('#flag-guidance').textContent(), /Start defending/);
     await seed(page, { mode: 'replay', wave: true, contested: true, cooldown: .1 });
     await openZone(page, /Contested/);
@@ -73,8 +74,11 @@ module.exports = async function flagRecovery({ scenario, seed, stats, saved, bat
     await seed(page, { mode: 'replay', wave: true, contested: true });
     await openZone(page, /Contested/);
     const old = await aim.elementHandle();
+    const oldResume = await page.locator('#briefing-resume').elementHandle();
     const before = await battleDigest(page);
     await page.locator('#menu-close').click();
+    await oldResume.evaluate(button => button.click());
+    assert.equal((await stats(page)).paused, true, 'a detached resume command stays inactive');
     await openZone(page, /Contested/);
     await old.evaluate(b => b.click());
     assert.ok(await page.locator('#menu').isVisible());

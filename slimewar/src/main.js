@@ -658,7 +658,7 @@ canvas.addEventListener('keydown',event=>{
     if(!view.pan)activate(tile.x,tile.y);
   }
 });
-document.addEventListener('keydown',event=>{if(event.repeat&&[' ','Enter'].includes(event.key)&&event.target instanceof Element&&event.target.closest('#view-map,#view-orders,#pause-button,#resume-button,#pan-button,#heights-button,#speed-button,#training-toggle,#training-next,#training-reference,#inspect-button,#focus-home,#focus-objective,#focus-source'))event.preventDefault();},{capture:true});
+document.addEventListener('keydown',event=>{if(event.repeat&&[' ','Enter'].includes(event.key)&&event.target instanceof Element&&event.target.closest('#view-map,#view-orders,#pause-button,#resume-button,#objective-help,#briefing-resume,#pan-button,#heights-button,#speed-button,#training-toggle,#training-next,#training-reference,#inspect-button,#focus-home,#focus-objective,#focus-source'))event.preventDefault();},{capture:true});
 $('#build-planning').addEventListener('change',event=>{if(defensesPanel.hidden){update(false);return;}settings.planBuild=event.target.checked;clearSelection();cameraUI();void persistSettings();update();});
 $('#build-plan-cancel').addEventListener('click',()=>{if($('#defenses-panel').hidden)return;clearBuildPlan();cancelViewInput();update();});
 bindIntent('#build-plan-suggestion',()=>{
@@ -2026,6 +2026,13 @@ async function renderMenu(page,detail=null){
   }
   if(page==='briefing'){
     const mission=currentMission();heading('Mission briefing',`${mission.regionName} · Chapter ${mission.chapter}`);
+    if(hasRun&&!faulted&&paused&&state.phase==='wave'){
+      const resume=menuButton('Resume battle',()=>{
+        if(!hasRun||faulted||!paused||state.phase!=='wave'||document.hidden)return;
+        closeMenu();pause(false);visitBattleSection(true);
+      },'primary');
+      resume.id='briefing-resume';content.append(resume);
+    }
     const card=node('section',undefined,{class:'briefing-card'});
     card.append(node('h3',mission.title),node('p',mission.briefing));
     const active=hasRun&&!faulted&&['build','wave'].includes(state.phase);

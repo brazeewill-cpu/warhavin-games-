@@ -120,7 +120,12 @@ async function play(browser, origin, encoded) {
   await check(5);
   await tap('#speed-button');
   assert.equal(await page.locator('#speed-button').innerText(), '2× speed');
-  await tap('#pause-button');
+  await tap('#objective-help');
+  await tap('#briefing-resume');
+  assert.equal(await page.locator('#menu').isVisible(), false);
+  assert.equal(await page.locator('#pause-button').getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'battlefield');
+  await check(5);
   const sizes = [[390,844],[568,320],[320,568],[844,390]];
   for (let i = 0; i < 44; i++) {
     const [width,height] = sizes[i % sizes.length];
