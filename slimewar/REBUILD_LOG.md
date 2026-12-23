@@ -5621,7 +5621,7 @@ cache, and preserved automatic and manual saves and their Flood coverage.
 
 The 0.90.0 validation passed 652 Node tests, eight launcher tests and ten
 Android tooling tests. The initial browser run passed 8 general, 19 input,
-23 inspection, 14 portable-save and 7 manual-slot scenarios. The wider
+23 inspection, 14 portable-save and 8 manual-slot scenarios. The wider
 expansion suite stopped at the large-text pulse preview failure. The final
 build passed all four targeted assault scenarios and the level 83 offline
 hold. The first final hold run timed out while tapping Orders. The rerun
