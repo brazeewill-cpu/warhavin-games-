@@ -1,0 +1,26 @@
+{
+  "version": "0.90.0",
+  "versionCode": 95,
+  "cacheGeneration": 99,
+  "runtimeBytes": 532078,
+  "integritySha256": "75b3091526d60a08fc1d907e978d445dcdcdddc531584fd591faf9943f8ec929",
+  "summary": "The cycle improves mission briefings, save recovery, battle responsiveness and packaging. Assault briefings now allow cannon scouting while short of resources and explain when construction needs draft confirmation. Scouting reuses the gap above the map to keep Resume visible on short phone screens with large text.",
+  "verification": "The before-and-after breach audit won all 100 missions on seed 73491, with identical final state hashes and checkpoint results. Chromium reproduced the denied cannon scout before the fix and confirmed that a one-point shortfall now shows a paused site without changing the saved battle. It also verified a paid mortar draft. The existing narrow phone pulse regression failed on 0.89.3 and then passed with the 0.90.0 scrolling correction.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 95 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "campaign-rush-pacing": "Test how early source assaults scale across chapters and seeds. A standard-seed breach opened every destroy mission in 7.1 active seconds with full home health. Preserve viable ordinary and legacy-save routes when adjusting difficulty."
+  },
+  "resolved": {},
+  "review": {
+    "gameplay": "A seeded audit checked all 50 capture and 50 destroy missions before and after the update. Capture runs finished in 31 to 539.7 active seconds. All sampled destroy runs on the default seed finished in 7.1 seconds with a breach opening. This exposes weak pacing for that strategy. Combat and campaign data are unchanged in this increment.",
+    "accessibility": "Chromium verified read-only cannon scouting with a keyboard and mortar scouting on a narrow touch viewport. When build planning is enabled, the briefing leads to the explicit confirmation control. Physical assistive technology testing remains open. The 320 × 700 large-text pulse test now fits the map, instructions and the complete 48-pixel Resume button in view.",
+    "savesAndOffline": "Chromium upgraded from cache 98 to 99, retired the previous cache, and restored automatic and manual saves offline with the same Flood coverage. The level 83 offline hold retained its pause and rotation behavior and finished the 440-second objective.",
+    "performance": "Across the 0.80.0 to 0.90.0 cycle the web inventory grew from 499775 to 532078 bytes and the browser ZIP from 156971 to 166912 bytes. The paired dense-combat median fell from 8.13 to 5.76 ms per tick in the Linux test with 240 towers and 400 soldiers. The opening median fell from 3.06 to 2.54 ms. The empty late scene rose from 1.92 to 1.98 ms with mixed results between pairs. All three fixtures had state parity. Device timing remains open.",
+    "security": "The December 23 Maven OSV scan found zero matches across 130 build, 14 runtime and two additional unit-test entries. The latest record in the downloaded snapshot was modified December 22. Node has no third-party dependencies. The APK requests no permissions and the Android WebView restricts assets to its local origin. The audit scope excludes WebView, SDK, OS and unpublished issues.",
+    "toolingAndDelivery": "Node 24.22.1, npm 11.9.0, Python 3 and the pinned Android Gradle wrapper were used. The extracted ZIP passed integrity checks and served localhost:3000. Android code 95 uses the same web inventory as the browser build. Device and native desktop launcher tests remain open."
+  }
+}

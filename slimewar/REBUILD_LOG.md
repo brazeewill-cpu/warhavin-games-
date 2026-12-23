@@ -5572,3 +5572,65 @@ installation, upgrades and assistive input require device verification.
 The next milestone is the 0.90.0 modernization review. Use the verified
 0.80.0 milestone and this development snapshot for cycle and incremental
 comparisons, following docs/MODERNIZATION.md.
+
+## 0.90.0 · Assault scouting and cycle review · 2026-12-23 UTC
+
+Continued from `5f1ddfa89bb57d978cec6859131f0f5a8bc6a814`, the
+verified 0.89.3 development checkpoint. The gameplay and regression-test
+commit is `86ada6741f65d895e18b8136420f2ae8c8c4c059`. The final
+runtime commit is `4855ed830da7ca357fb7f89d2cc484bad1538ee2`. The cycle
+review compares against the 0.80.0 milestone at
+`bdf9a09491a628a8ef7b4be0533b429b77d568fe`. The local delivery
+pointer identifies the separate 0.88.0 release.
+
+An assault briefing can now scout a clear cannon site even when funds are
+short. It shows the remaining price and recommends the cheaper viable site
+when both cannon and mortar need funding. Scouting leaves the battle paused
+and does not place or reserve a tower. The existing purchase validation
+checks the live site and the current balance. With build planning enabled,
+the preview points players to the confirmation in Orders.
+
+Chromium reproduced the original failure on level 100 with 69 resources.
+After the fix, the preview showed the one-point shortfall and pressing Enter
+while paused preserved the saved battle. The phone mortar scenario staged a
+draft only after Resume and paid exactly 140 points on confirmation. The
+320 × 700 large-text pulse preview in 0.89.3 clipped about six pixels of
+Resume. Scouting now uses the spare space above the map when it can reveal
+the whole button and keep the map below the sticky bar. The same
+Chromium scenario passed on the candidate and still required arming and
+casting the pulse explicitly after Resume.
+
+The normal-action breach route won all 100 missions on seed 73491 before
+and after the update. Final hashes and checkpoint results matched in every
+run. All 27 sampled missions on three seeds also matched the 0.89.1 audit.
+The standard-seed breach finished each destroy map in 7.1 active seconds.
+A separate test at levels 52, 98 and 100 won nine of nine strict rush runs
+and seven of nine defense-first runs across three seeds. Defense-first
+timed out on level 52 with seed 24681357 and lost the home on level 100
+with seed 42. The next gameplay task is to measure early assault pacing
+across chapters and preserve ordinary and saved-game routes.
+
+The paired Linux benchmark matched state and coverage in all three scenes.
+Median tick time changed from 8.13 to 5.76 ms for 240 towers and 400 soldiers,
+from 3.06 to 2.54 ms in the opening scene, and from 1.92 to 1.98 ms in the
+empty late scene. This measures the whole cycle against 0.80.0. The current
+runtime is 532,078 bytes, up 302 from 0.89.3. The 166,912-byte browser ZIP
+passed the extracted launcher integrity check and served the game on its
+default address. Chromium upgraded from cache 98 to 99, retired the older
+cache, and preserved automatic and manual saves and their Flood coverage.
+
+The 0.90.0 validation passed 652 Node tests, eight launcher tests and ten
+Android tooling tests. The initial browser run passed 8 general, 19 input,
+23 inspection, 14 portable-save and 7 manual-slot scenarios. The wider
+expansion suite stopped at the large-text pulse preview failure. The final
+build passed all four targeted assault scenarios and the level 83 offline
+hold. The first final hold run timed out while tapping Orders. The rerun
+completed at both speeds across rotation and pause.
+
+The code 95 debug APK passed three JVM URL-policy tests. Its 34 web assets
+match the browser build. Lint had zero errors and two existing warnings.
+Repackaging removed 67,396 bytes of incremental ZIP padding. The resulting
+APK is 3,450,309 bytes, compared with 3,450,229 in 0.89.3 and 3,438,317 in
+0.80.0. The December 23 OSV Maven scan matched zero advisories across 130
+build, 14 runtime and two additional unit-test entries. Physical Android
+installation, upgrade and assistive-input checks remain open.

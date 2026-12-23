@@ -390,7 +390,7 @@ function readTrainingReport(){
   const target=ready?(pulsePatchNear(state.flood)||pulsePatchNear(state.neutral)||pulsePatchNear(state.core)):null;
   return createTrainingReport(state,target);
 }
-function assaultBuildSite(type,allowShortfall=type==='mortar'){
+function assaultBuildSite(type){
   const mortar=type==='mortar';
   const goal=state.flood;
   const radius=game.TOWER_TYPES[type].range;
@@ -403,8 +403,7 @@ function assaultBuildSite(type,allowShortfall=type==='mortar'){
   });
   for(const {x,y} of sites){
     const quote=game.quoteTowerPlacement(state,type,x,y);
-    if(quote.ok||allowShortfall&&placementNeedsResources(quote))return {x,y,quote};
-    if(!allowShortfall&&!quote.affordable)return null;
+    if(quote.ok||placementNeedsResources(quote))return {x,y,quote};
   }
   return null;
 }
@@ -418,10 +417,10 @@ function reservePaymentIssue(cost){
 }
 function scoutShortfall(quote){return resourceShortfall(quote.cost);}
 function assaultBriefingPlan(){
-  const cannon=assaultBuildSite('bolt',true),mortar=assaultBuildSite('mortar');
+  const cannon=assaultBuildSite('bolt'),mortar=assaultBuildSite('mortar');
   const pulseTarget=hasPulseTarget(),cooldown=Math.ceil(game.getPulseCooldown(state));
   const pulseReady=pulseTarget&&state.phase==='wave'&&cooldown===0;
-  const recommended=cannon?.quote.ok?'bolt':mortar?.quote.ok?'mortar':pulseReady?'pulse':mortar?'mortar':'home';
+  const recommended=cannon?.quote.ok?'bolt':mortar?.quote.ok?'mortar':pulseReady?'pulse':cannon?'bolt':mortar?'mortar':'home';
   const cannonStatus=!cannon?'No clear cannon site reaches the core.'
     :cannon.quote.ok?'A clear cannon site can reach the core.':`The cannon needs ${scoutShortfall(cannon.quote)}.`;
   const mortarStatus=!mortar?'No clear mortar site reaches the core from beyond cannon range.'
@@ -461,7 +460,7 @@ function scoutGuidance({type,x,y}){
     return 'Resume, choose Nature’s pulse and tap the marked tile.';
   }
   const quote=game.quoteTowerPlacement(state,type,x,y);
-  if(quote.ok&&type==='bolt'&&state.objective.type==='capture'&&settings.planBuild)
+  if(quote.ok&&settings.planBuild)
     return 'Resume and select the marked tile. Confirm the draft in Orders to build.';
   if(quote.ok)return 'Resume to build on the marked tile.';
   if(!placementNeedsResources(quote))return null;
@@ -498,6 +497,12 @@ function focusScoutTarget({x,y},type){
   $('#pause-overlay').hidden=!paused;
   focusBattlefield(canvas.closest('.battlefield-frame'));
   canvas.scrollIntoView({block:'nearest',behavior:'instant'});
+  if(!scoutPreview||!paused)return;
+  const resumeOverflow=Math.ceil($('#resume-button').getBoundingClientRect().bottom-window.innerHeight);
+  const mapClearance=canvas.getBoundingClientRect().top-$('.battle-bar').getBoundingClientRect().bottom;
+  // Use any extra gap above the map to reveal Resume without hiding the target.
+  if(resumeOverflow>0&&resumeOverflow<=mapClearance)
+    window.scrollBy({top:resumeOverflow,behavior:'instant'});
 }
 // Match the simulation's whole-second boundary tolerance in the displayed clock.
 function wholeSeconds(seconds){return Math.max(0,Math.floor(seconds+1e-8));}
@@ -2057,7 +2062,7 @@ async function renderMenu(page,detail=null){
         function scout(type){
           const site=assaultBuildSite(type);
           if(!site){
-            feedback.textContent=type==='bolt'?'No clear, affordable cannon position is available near the objective.':'No clear mortar position is available beyond cannon range.';
+            feedback.textContent=type==='bolt'?'No clear cannon position is available within range of the Flood source.':'No clear mortar position is available beyond cannon range.';
             return;
           }
           closeMenu();view.pan=false;chooseTower(type);focusScoutTarget(site,type);

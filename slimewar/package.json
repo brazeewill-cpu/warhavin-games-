@@ -1,6 +1,6 @@
 {
   "name": "slimewar",
-  "version": "0.89.3",
+  "version": "0.90.0",
   "private": true,
   "type": "module",
   "description": "A fresh mobile defense campaign against the Flood.",

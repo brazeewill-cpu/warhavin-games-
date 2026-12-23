@@ -621,14 +621,18 @@ async function run() {
 
     await scenario('level 100 replay briefing scouts a legal source cannon and handles a shortfall',async page=>{
       await seedBriefing(page,{level:100,mode:'replay',seed:0,coins:69});
-      const unavailable=await openBriefing(page),poor=await saved(page),runtime=await stats(page);
-      await unavailable.click();
-      const notice=page.locator('#menu').getByRole('status').filter({hasText:'No clear, affordable cannon position is available near the objective.'});
-      await notice.waitFor();
-      assert.equal(await page.locator('#menu').evaluate(menu=>menu.open),true);
-      await assertOrdinaryPause(page);
-      assert.equal((await stats(page)).paused,true);assert.deepEqual((await stats(page)).cursor,runtime.cursor);
-      assert.deepEqual(await saved(page),poor,'an unaffordable recommendation preserves the run');
+      const unfunded=await openBriefing(page),poor=await saved(page);
+      assert.match(await page.locator('#assault-guidance').textContent(),/cannon needs 1 more resource\./);
+      assert.equal(await unfunded.getAttribute('data-recommended'),'true');
+      await unfunded.click();await frame(page);
+      assert.equal(await page.locator('#menu').evaluate(menu=>menu.open),false,'a shortfall still permits cannon scouting');
+      const runtime=await stats(page),point=runtime.cursor;
+      assert.equal(runtime.paused,true);
+      assert.ok(Math.hypot(point.x-poor.flood.x,point.y-poor.flood.y)<=3.05);
+      await assertScoutPreview(page,point,/cannon/i);
+      assert.match(await page.locator('#scout-guidance').textContent(),/earn 1 more resource\./);
+      await page.keyboard.press('Enter');await frame(page);await idle(page);
+      assert.deepEqual(await saved(page),poor,'scouting a shortfall leaves the run untouched');
 
       await seedBriefing(page,{level:100,mode:'replay',seed:0});
       const scout=await openBriefing(page),briefing=await page.locator('#menu-content').textContent();
@@ -645,7 +649,7 @@ async function run() {
       assert.equal((await stats(page)).mode,'expedition');
       assert.equal(await expeditionScout.count(),0,'scouting is specific to campaign and replay briefings');
       assert.equal(await page.getByRole('button',{name:/^(Scout a mortar position|Show pulse target)$/}).count(),0);
-      return{...result,sourceHp:1000,sourcePriorityPersisted:true,unaffordableFunds:69,shortfallStayedInBriefing:true,expeditionScoutAbsent:true};
+      return{...result,sourceHp:1000,sourcePriorityPersisted:true,unaffordableFunds:69,unfundedScoutPreservedSave:true,expeditionScoutAbsent:true};
     });
 
     await scenario('level 100 phone mortar scouting waits for a deliberate placement funded by active play',async page=>{
@@ -945,6 +949,7 @@ async function run() {
       const distance=Math.hypot(point.x-before.flood.x,point.y-before.flood.y);
       assert.ok(distance>3.05&&distance<=4.1);
       await assertScoutPreview(page,point,/mortar/i);
+      assert.match(await page.locator('#scout-guidance').textContent(),/Confirm the draft in Orders to build\./);
       await tapBattlefieldTile(page,point);await advanceScoutingFrames(page,10);await idle(page);
       assert.equal((await stats(page)).planning.proposal,null);
       assert.deepEqual(await saved(page),before,'the paused recommendation leaves the entire wave checkpoint untouched');
