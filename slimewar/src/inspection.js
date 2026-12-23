@@ -2,7 +2,7 @@
  * the cell and its four neighbors. Flag recovery checks the ring and pulse area.
  */
 import {
-  CAPTURE_RADIUS, TOWER_TYPES, createCaptureZoneReport, getPulseCooldown,
+  CAPTURE_RADIUS, PULSE_DAMAGE, TOWER_TYPES, createCaptureZoneReport, getPulseCooldown,
   previewPulse, quoteTowerPlacement,
 } from './engine.js';
 import { getFloodDepth, getFloodSurface } from './flood.js';
@@ -76,6 +76,9 @@ export function createFlagRecovery(state) {
   // Pulse excludes the Flood source. Hits elsewhere cannot resolve a source-only contest.
   const pulse = preview?.affected.some(cell => Math.hypot(cell.x - zone.x, cell.y - zone.y) <= CAPTURE_RADIUS)
     ? preview : null;
+  const isSource = cell => cell.x === state.flood.x && cell.y === state.flood.y;
+  const sourceContests = zone.cells.some(cell => cell.slime > 0 && isSource(cell));
+  const pulseClears = pulse ? zone.cells.filter(cell => cell.slime > 0 && cell.slime <= PULSE_DAMAGE && !isSource(cell)).length : 0;
   const distance = cell => Math.hypot(cell.x - state.core.x, cell.y - state.core.y);
   let site = null;
   for (const { x, y } of [...zone.cells].sort((a, b) => distance(a) - distance(b))) {
@@ -85,7 +88,7 @@ export function createFlagRecovery(state) {
       break;
     }
   }
-  return { zone, pulse, cooldown, site };
+  return { zone, pulse, pulseClears, sourceContests, cooldown, site };
 }
 const copyPoint = (state, point) => inside(state, point) ? { x: point.x, y: point.y } : null;
 const objectivePoint = state => state?.objective?.type === 'capture' ? state.neutral

@@ -551,8 +551,12 @@ function activate(x,y){
     }
     if(action(game.usePurge(state,x,y),'The pulse cleared a Flood patch.',{mapChanged:true})){
       pulseMode=false;
-      if(flagCast&&!game.createCaptureZoneReport(state).friendly)
-        notify('The flag needs a defender. Open Mission briefing to scout a cannon position.');
+      if(flagCast){
+        const zone=game.createCaptureZoneReport(state);
+        if(zone.contested)notify('Flood still contests the flag. Clear the remaining tiles before the hold can start.');
+        else if(!zone.friendly)notify('Flag cleared. Use Help to scout a cannon position inside the ring.');
+        else notify('Flag cleared. Keep a defender inside the ring to hold it.');
+      }
     }
     update();return;
   }
@@ -1888,21 +1892,27 @@ function renderCampaignHistory(content,menuButton,isCurrent,page){
   });refresh.id='campaign-history-refresh';content.append(refresh);
 }
 
-function renderFlagOrders(card,menuButton,{zone,pulse,cooldown,site}){
+function renderFlagOrders(card,menuButton,{zone,pulse,pulseClears,sourceContests,cooldown,site}){
   const orders=node('section',undefined,{id:'flag-orders','aria-label':'Flag orders'});
   const guidance=node('p',undefined,{id:'flag-guidance',role:'status'});
   const next=[];
-  if(zone.contested){
+  if(zone.floodTiles>Number(sourceContests)){
     if(state.phase==='build')next.push('Start defending to use Nature’s pulse on the flag.');
     else if(cooldown)next.push(`Nature’s pulse recharges in ${cooldown} active ${cooldown===1?'second':'seconds'}. Resume to recharge.`);
-    else if(pulse)next.push('Use Nature’s pulse to clear the ring. Resume and tap the flag to cast.');
-    else next.push('The Flood source resists Nature’s pulse. Target the source with your defenses.');
+    else if(pulse){
+      const remaining=zone.floodTiles-pulseClears;
+      if(remaining===0)next.push('Nature’s pulse can clear the flag ring now.');
+      else if(pulseClears>0)next.push(`Nature’s pulse can clear ${pulseClears} of ${zone.floodTiles} Flood tiles in the ring. The rest will still contest the flag.`);
+      else next.push('Nature’s pulse can damage Flood in the ring, but it will leave the flag contested.');
+      next.push('Aim at the flag, then resume and tap it to cast.');
+    }else next.push('Use your defenses to clear the Flood inside the ring.');
   }
+  if(sourceContests)next.push('The Flood source resists Nature’s pulse. Target it with your defenses.');
   if(!zone.friendly){
     if(site)next.push(site.quote.ok
       ?`A Sprout cannon inside the ring costs ${site.quote.cost} resources.`
       :`Scout a clear site now. Earn ${scoutShortfall(site.quote)} to build.`);
-    else if(pulse)next.push('After casting, reopen Mission briefing to find a cannon site.');
+    else if(pulse)next.push('After clearing ground, use Help to scout a cannon site.');
     else next.push('No cannon site is available. Move a soldier into the ring or clear more grass.');
   }
   if(!next.length&&!site)return;

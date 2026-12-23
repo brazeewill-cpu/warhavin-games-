@@ -1094,6 +1094,7 @@ export function tick(state, seconds) {
 }
 
 export const PULSE_RADIUS = 2.2;
+export const PULSE_DAMAGE = 1e9;
 function canUsePulse(state, x, y) {
   return state?.phase === 'wave' && !(getPulseCooldown(state) > 0) && coordinate(state, x, y) && validDefeatCounters(state);
 }
@@ -1113,7 +1114,7 @@ export function previewPulse(state, x, y) {
 }
 export function usePurge(state, x, y) {
   if (!canUsePulse(state, x, y)) return failed('The pulse is unavailable.');
-  for (const tile of pulseTiles(state, x, y)) hit(state, tile, 1e9);
+  for (const tile of pulseTiles(state, x, y)) hit(state, tile, PULSE_DAMAGE);
   state.purgeCooldown = 25; return { ok: true };
 }
 

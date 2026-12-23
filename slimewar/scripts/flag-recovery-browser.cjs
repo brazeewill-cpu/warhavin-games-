@@ -60,6 +60,25 @@ module.exports = async function flagRecovery({ scenario, seed, stats, saved, bat
     return { pausedTapBlocked: true, cancelClearsPreview: true, offTargetRejected: true, liveCast: true };
   }, small);
 
+  await scenario('the flag briefing forecasts a partial pulse and reports the remaining contest', async page => {
+    const { neutral } = await seed(page, { wave: true, contested: true, armoredFlag: true });
+    const before = await battleDigest(page);
+    await openZone(page, /Contested/);
+    assert.match(await page.locator('#flag-guidance').textContent(), /clear 1 of 2 Flood tiles/);
+    assert.equal(await battleDigest(page), before);
+    await page.locator('#flag-pulse').tap();
+    await page.locator('#resume-button').tap();
+    await tapPoint(page, neutral);
+    await pause(page);
+    const state = await saved(page);
+    assert.equal(state.tiles[neutral.y * state.width + neutral.x].slime, 1);
+    assert.equal(state.tiles[neutral.y * state.width + neutral.x - 1].slime, 0);
+    assert.equal(state.objective.holdTime, 0);
+    assert.match(await page.locator('#objective-value').textContent(), /Contested/);
+    assert.match(await page.locator('#notification').textContent(), /Flood still contests the flag/);
+    return { pulseCleared: 1, floodTilesRemaining: 1, holdTime: 0 };
+  }, small);
+
   await scenario('flag briefing rechecks cooldown, price and disconnected replay controls', async page => {
     const aim = page.locator('#flag-pulse');
     await seed(page, { contested: true });
@@ -71,6 +90,12 @@ module.exports = async function flagRecovery({ scenario, seed, stats, saved, bat
     await openZone(page, /Contested/);
     assert.equal(await aim.count(), 0);
     assert.match(await page.locator('#flag-guidance').textContent(), /1 active second\./);
+    await seed(page, { mode: 'replay', wave: true, sourceFlag: true, cooldown: 8 });
+    await openZone(page, /Contested/);
+    assert.equal(await aim.count(), 0);
+    const sourceAdvice = await page.locator('#flag-guidance').textContent();
+    assert.match(sourceAdvice, /source resists Nature’s pulse/);
+    assert.doesNotMatch(sourceAdvice, /recharges/);
     await seed(page, { mode: 'replay', wave: true, contested: true });
     await openZone(page, /Contested/);
     const old = await aim.elementHandle();

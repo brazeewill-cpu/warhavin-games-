@@ -1,0 +1,17 @@
+{
+  "version": "0.89.3",
+  "versionCode": 94,
+  "cacheGeneration": 98,
+  "runtimeBytes": 531776,
+  "integritySha256": "faba022df931252ae29581a522581479459483ced1a9c1e973751c712e523dc5",
+  "summary": "Forecast whether a pulse can clear the capture ring and report the live contest after casting.",
+  "verification": "The flag recovery tests cover a pulse that clears one tile and leaves both a durable cell and the source contesting the flag.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 94 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update."
+  },
+  "resolved": {}
+}

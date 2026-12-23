@@ -105,6 +105,18 @@ async function run(){
      const {x,y}=state.neutral,tile=state.tiles[y*state.width+x-1];
      Object.assign(tile,{terrain:'grass',elevation:0,slime:10,maxSlime:40});water.setFloodDepth(state,tile,10);
     }
+    if(config.sourceFlag){
+     const {x,y}=state.neutral;
+     Object.assign(state.flood,{x,y});
+     const tile=state.tiles[y*state.width+x];
+     Object.assign(tile,{terrain:'grass',slime:state.flood.hp,maxSlime:state.flood.maxHp});
+     water.setFloodDepth(state,tile,100);
+    }
+    if(config.armoredFlag){
+     const {x,y}=state.neutral,tile=state.tiles[y*state.width+x];
+     Object.assign(tile,{terrain:'grass',slime:game.PULSE_DAMAGE+1,maxSlime:game.PULSE_DAMAGE+1});
+     water.setFloodDepth(state,tile,10);
+    }
     if(config.probe){
      const tile=state.tiles[20*state.width+20];Object.assign(tile,{terrain:'grass',elevation:10,slime:23,maxSlime:40});water.setFloodDepth(state,tile,18);
      for(const [x,y,terrain,elevation]of [[19,20,'grass',0],[21,20,'grass',30],[20,19,'water',10],[20,21,'rock',10]])Object.assign(state.tiles[y*state.width+x],{terrain,elevation,slime:0,slow:0});
@@ -326,7 +338,7 @@ async function run(){
     const before=await battleDigest(page);await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await frame(page);await idle(page);assert.equal((await stats(page)).inspection.enabled,false);await inspect(page);await focus(page,'source');const source=await report(page,fixture.flood);assert.equal(source.nodeHealth.hp,640);await jump(page,{x:20,y:20});const item=await report(page,{x:20,y:20});assert.equal(item.flood.depth,18);assert.equal(await battleDigest(page),before);return{offlineReload:true,inspectionModuleCached:true,actualSourceHp:source.nodeHealth.hp,battleUnchanged:true};
    },{offline:true});
   }
-  assert.equal(results.length,baseline?1:22);await fs.writeFile(path.join(output,baseline?'baseline.json':'results.json'),JSON.stringify({browser:await browser.version(),root,baseline,results},null,2)+'\n');
+  assert.equal(results.length,baseline?1:23);await fs.writeFile(path.join(output,baseline?'baseline.json':'results.json'),JSON.stringify({browser:await browser.version(),root,baseline,results},null,2)+'\n');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 }
 run().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

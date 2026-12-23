@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createLevel, placeTower, previewPulse, quoteTowerPlacement, startWave, tick, usePurge,
+  PULSE_DAMAGE, createLevel, placeTower, previewPulse, quoteTowerPlacement, startWave, tick, usePurge,
 } from '../src/engine.js';
 import { createFlagRecovery } from '../src/inspection.js';
 import { decodeState, encodeState } from '../src/storage.js';
@@ -94,4 +94,28 @@ test('a restored level 83 can retake the flooded flag after its source falls', (
   assert.ok(state.objective.captured);
   assert.ok(Math.abs(state.objective.holdTime - 3) < 1e-8);
   assert.equal(state.objective.holdRequired, 440);
+});
+
+
+test('flag pulse forecasts which tiles will clear and which will still contest', () => {
+  const state = createLevel(1);
+  const { x, y } = state.neutral;
+  state.tiles[y * state.width + x - 1].slime = PULSE_DAMAGE;
+  state.tiles[y * state.width + x].slime = PULSE_DAMAGE + 1;
+  Object.assign(state.flood, { x: x + 1, y });
+  state.tiles[y * state.width + x + 1].slime = state.flood.hp;
+
+  assert.ok(startWave(state).ok);
+  const plan = createFlagRecovery(state);
+  assert.ok(plan.pulse);
+  assert.equal(plan.zone.floodTiles, 3);
+  assert.equal(plan.pulseClears, 1);
+  assert.equal(plan.sourceContests, true);
+
+  assert.ok(usePurge(state, x, y).ok);
+  const after = createFlagRecovery(state);
+  assert.equal(after.zone.floodTiles, 2);
+  assert.equal(after.zone.contested, true);
+  assert.equal(after.sourceContests, true);
+  assert.equal(state.tiles[y * state.width + x].slime, 1);
 });

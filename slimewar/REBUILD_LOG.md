@@ -5535,3 +5535,40 @@ manual saves and their coverage. The extracted package passed the
 launcher integrity check. The Android code 93 debug build passed its
 three JVM tests and matched the browser assets. Physical phone
 installation and assistive input remain open.
+
+## 0.89.3 · Flag capture recovery · 2026-12-23 UTC
+
+Started from `25a6a58e27be5a1da55b641fabd08d6651be24aa`, the 0.89.2
+development handoff. The runtime commit for this increment is
+`85bb7da9d9d523c0b51f29b07ffc0358c1629964`. The local verified
+delivery remains 0.88.0 at `3ada630bb9b448fa06a5be8f614a949bac5431e3`.
+
+The mission briefing now explains how many Flood tiles Nature’s pulse can
+clear. It directs players toward defenses if the source contests the ring.
+After a cast, live map conditions determine whether players need to clear
+remaining Flood, move a defender into the ring, or maintain their hold.
+Forecasting uses the same damage and targeting rules as the cast.
+
+The Chromium recovery case forecast one clear out of two Flood tiles.
+After casting, the surviving tile kept the hold at zero and the HUD
+reported a contested flag. A source-only case showed defense guidance
+during recharge. The recovered level 83 offline hold still won at 440
+seconds across rotation, pause and both simulation speeds. Normal-action
+runs at levels 1, 2, 49, 50, 83, 97, 98, 99 and 100 all won on seeds
+73491, 42 and 24681357. All 27 result records matched the 0.89.1 baseline,
+including final state hashes and checkpoint round trips.
+
+Validation passed 652 Node tests and eight Python launcher tests. The
+166,807-byte browser ZIP passed the extracted launcher integrity check
+and served the game at its default localhost address. Chromium upgraded
+from cache 97 to 98, retired the old cache, and recovered automatic and
+manual saves offline with their original Flood coverage.
+
+The Android code 94 APK matches all 34 web files and their integrity
+manifest. Its three JVM tests and ten tooling tests passed. Lint reported
+zero errors and the existing two WebView and manifest warnings. Android
+installation, upgrades and assistive input require device verification.
+
+The next milestone is the 0.90.0 modernization review. Use the verified
+0.80.0 milestone and this development snapshot for cycle and incremental
+comparisons, following docs/MODERNIZATION.md.
