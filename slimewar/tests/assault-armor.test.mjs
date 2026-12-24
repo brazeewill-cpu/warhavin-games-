@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getAssaultArmorProfile } from '../src/campaign.js';
 import {
-  createExpedition, createLevel, getSourceArmor, placeTower, setTargetPriority, startWave,
+  createExpedition, createLevel, getSourceArmor, placeTower, previewTowerTarget, setTargetPriority, startWave,
   tick, TOWER_TYPES, usePurge, validateState,
 } from '../src/engine.js';
 import { createFloodReport, sourceArmorText } from '../src/inspection.js';
@@ -46,10 +46,12 @@ test('only new late campaign and replay assaults stamp the authored armor tiers'
 test('source armor survives a checkpoint and wears off at its active-time boundary', () => {
   const initial = createLevel(100);
   Object.assign(initial.cheats, { enabled: true, freezeFlood: true });
-  cannonAtSource(initial);
+  const tower = cannonAtSource(initial);
   tick(initial, 20);
   assert.equal(initial.elapsed, 0);
   assert.equal(sourceArmorText(initial), 'Source armor absorbs 90% of damage for 25s of active play');
+  const earlyForecast = previewTowerTarget(initial, tower.id);
+  assert.equal(earlyForecast.primaryDamage, damage / 10);
   assert.ok(startWave(initial).ok);
   tick(initial, .1);
   closeTo(initial.flood.hp, 1000 - damage / 10);
@@ -67,6 +69,8 @@ test('source armor survives a checkpoint and wears off at its active-time bounda
   assert.equal(getSourceArmor(restored), null);
   assert.doesNotMatch(createFloodReport(restored).detail, /armor/);
   closeTo(restored.flood.hp, hp - damage);
+  assert.equal(previewTowerTarget(restored, tower.id).primaryDamage, damage);
+  assert.equal(earlyForecast.primaryDamage, damage / 10);
 });
 
 test('older assault saves use full damage and invalid armor metadata fails validation', () => {

@@ -618,12 +618,19 @@ function validOpeningArmor(state) {
     && Number.isInteger(armor.until) && armor.until > 0 && armor.until <= 60;
 }
 
+function sourceHitDamage(state, damage) {
+  const armor = getSourceArmor(state);
+  return armor ? damage * armor.damagePercent / 100 : damage;
+}
+
+function primaryAttackDamage(definition, level) {
+  return definition.damage * (1 + (level - 1) * .55);
+}
+
 function hit(state, tile, damage) {
   if (tile.x === state.flood.x && tile.y === state.flood.y) {
     const wasAlive = state.flood.hp > 0;
-    const armor = getSourceArmor(state);
-    const sourceDamage = armor ? damage * armor.damagePercent / 100 : damage;
-    state.flood.hp = Math.max(0, state.flood.hp - sourceDamage);
+    state.flood.hp = Math.max(0, state.flood.hp - sourceHitDamage(state, damage));
     tile.slime = state.flood.hp; tile.maxSlime = 1000;
     if (!state.flood.hp) clearFloodDepth(state, tile);
     if (wasAlive && !state.flood.hp && state.mode === 'expedition' && state.objective.type === 'survive') state.expedition.regrowthRemaining = 20;
@@ -662,20 +669,23 @@ function selectTarget(state, tower, range) {
   }
   return target;
 }
-/** Copy this tower's current primary target, independently of its cooldown. */
+/** Copy the current primary target and expected damage, independently of cooldown. */
 export function previewTowerTarget(state, id) {
   if (!active(state)) return null;
   const tower = state.towers?.find(item => item.id === id);
   if (!(tower?.hp > 0) || !supportsTargetPriority(tower.type) || !coordinate(state, tower.x, tower.y)
       || !Number.isInteger(tower.level) || tower.level < 1 || tower.level > 3) return null;
   const priority = tower.targetPriority || 'home';
-  const range = towerAttackRange(TOWER_TYPES[tower.type], tower.level);
+  const definition = TOWER_TYPES[tower.type];
+  const range = towerAttackRange(definition, tower.level);
   const tile = selectTarget(state, tower, range);
   const kind = tile ? tile.x === state.flood.x && tile.y === state.flood.y ? 'source' : 'flood' : null;
   const target = tile ? { x: tile.x, y: tile.y, kind, health: enemyHealth(state, tile) } : null;
   let fallback = null;
   if (priority === 'source' && kind !== 'source') fallback = state.flood.hp > 0 ? 'source-out-of-range' : 'source-defeated';
-  return { priority, range, target, fallback };
+  const damage = primaryAttackDamage(definition, tower.level);
+  const primaryDamage = target ? Math.max(0, Math.min(target.health, kind === 'source' ? sourceHitDamage(state, damage) : damage)) : null;
+  return { priority, range, target, fallback, primaryDamage };
 }
 const SUPPORT_BUCKET = 8, SUPPORT_COLUMNS = Math.ceil(WIDTH / SUPPORT_BUCKET);
 function indexSupport(buckets, point, entry) {
@@ -746,7 +756,7 @@ function fire(state, tower, dt, relays) {
   tower.cooldown = Math.max(0, tower.cooldown - dt * rateAt(tower, relays)); if (tower.cooldown > EPSILON) return;
   const range = towerAttackRange(definition, tower.level);
   const target = selectTarget(state, tower, range); if (!target) return;
-  const damage = definition.damage * (1 + (tower.level - 1) * .55);
+  const damage = primaryAttackDamage(definition, tower.level);
   if (tower.type === 'arc') {
     const visited = new Set(); let current = target, previous = tower;
     for (let jump = 0; current && jump < tower.level + 2; jump++) {

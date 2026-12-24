@@ -974,6 +974,18 @@ async function run() {
       assert.equal(fought.towers.length,1);assert.equal(fought.towers[0].targetPriority,'source');
       assert.ok(Math.abs(fought.flood.hp-996.4)<1e-8);assert.equal(fought.core.hp,before.core.hp);
       assert.equal(fought.session.paused,true);
+      const targetPreview=page.locator('#target-preview');
+      const armorForecast=await targetPreview.textContent();
+      assert.match(armorForecast,/Primary hit: 3\.6 damage/);
+      assert.match(armorForecast,/Source armor absorbs 90% of damage/);
+      await page.locator('#pause-button').tap();await frame(page);
+      const untilArmorExpires=Math.round((25-(await stats(page)).elapsed)*10);
+      await advanceScoutingFrames(page,untilArmorExpires-1);
+      assert.match(await targetPreview.textContent(),/Primary hit: 3\.6 damage/);
+      await advanceScoutingFrames(page,1);
+      const fullForecast=await targetPreview.textContent();
+      assert.match(fullForecast,/Primary hit: 36 damage/);
+      assert.doesNotMatch(fullForecast,/Source armor/);
       return{
         level:100,blockedCannon:true,clearFundedMortar:true,pulseRechargeSeconds:25,uniqueRecommendation:true,scoutSavedUnchanged:true,
         explicitBuildCost:mortar.spent,sourcePriorityPersisted:true,sourceHpAfterMortar:fought.flood.hp,

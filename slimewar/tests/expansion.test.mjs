@@ -191,6 +191,7 @@ test('target preview matches the first live shot for every priority without muta
       range: TOWER_TYPES.bolt.range,
       target: { x, y: 20, kind, health },
       fallback: null,
+      primaryDamage: Math.min(health, TOWER_TYPES.bolt.damage),
     });
     assert.deepEqual(state, before, priority);
 
@@ -244,7 +245,7 @@ test('target preview uses upgraded range and preserves source fallback across co
   assert.ok(validateState(legacy));
   assert.deepEqual(previewTowerTarget(legacy, tower.id), {
     priority: 'source', range: funded.range,
-    target: { ...source, kind: 'source', health: 0 }, fallback: null,
+    target: { ...source, kind: 'source', health: 0 }, fallback: null, primaryDamage: 0,
   });
 });
 
@@ -268,7 +269,7 @@ test('target preview reads only the selected tower neighborhood and skips inelig
   });
 
   const empty = previewTowerTarget(state, tower.id);
-  assert.deepEqual(empty, { priority: 'home', range: 4.4, target: null, fallback: null });
+  assert.deepEqual(empty, { priority: 'home', range: 4.4, target: null, fallback: null, primaryDamage: null });
   assert.ok(reads > 0 && reads <= 36, `${reads} indexed reads exceed the clipped neighborhood`);
   reads = 0;
   assert.equal(previewTowerTarget(state, support.id), null);

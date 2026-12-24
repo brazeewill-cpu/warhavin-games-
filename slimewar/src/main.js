@@ -1005,7 +1005,9 @@ function renderTargetPreview(id){
   const destination=target?`${kind==='source'?'Flood core':'Flood tile'} at column ${target.x+1}, row ${target.y+1} · ${formatAmount(Math.max(0,Math.ceil(target.health)))} HP.`:'No Flood in range.';
   const reason=fallback==='source-out-of-range'?' Flood core is out of range. Using Nearest the home.'
     :fallback==='source-defeated'?' Flood core is defeated. Using Nearest the home.':'';
-  writeText('#target-preview',`Target preview. ${destination}${reason} Attack range ${preview.range.toFixed(2)} tiles.`);
+  const armor=kind==='source'?sourceArmorText(state):'';
+  const hit=target?` Primary hit: ${Number(preview.primaryDamage.toFixed(2)).toLocaleString('en-US')} damage.`:'';
+  writeText('#target-preview',`Target preview. ${destination}${reason} Attack range ${preview.range.toFixed(2)} tiles.${hit}${armor?' '+armor+'.':''}`);
 }
 function currentTargetPreviewPoint(){
   if(!view.targetPreviewPoint||document.hidden||$('#defenses-panel').hidden||view.selectedTower!==selectedTower
@@ -2340,11 +2342,12 @@ function frame(now){
     if(battleFrameReady&&!paused&&!menuOpen&&state.phase==='wave'&&dt>0){
       const pulseWasCooling=game.getPulseCooldown(state)>0;
       const sourceAlive=state.flood.hp>0;
+      const armor=game.getSourceArmor(state);
       const countdown=sourceReturnSeconds(state);
       coverageValue=null;checkpointRevision++;
       coverageValue=game.tick(state,dt*speed);
       // Paint source transitions with the map instead of waiting for the periodic HUD update.
-      if(sourceAlive!==(state.flood.hp>0)||countdown!==sourceReturnSeconds(state)){
+      if(sourceAlive!==(state.flood.hp>0)||armor!==game.getSourceArmor(state)||countdown!==sourceReturnSeconds(state)){
         invalidateSourceInspection();update(false);
       }
       const objective=state.objective;

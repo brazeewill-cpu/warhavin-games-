@@ -5674,3 +5674,34 @@ build. Lint reported zero errors and the existing two warnings. The
 December 24 OSV Maven check found zero matches across 130 build, 14
 runtime and two additional test entries. Physical Android checks remain
 open.
+
+## 0.90.2 · Damage in tower target previews · 2026-12-24 UTC
+
+Continued from 0.90.1 at `78c28fcde78835e7f9f4d8b755a5b19f168081b4`.
+The runtime commit is `b1a63e90611c48a0bf39d6a73fd24de82588e57d`.
+The 0.88.0 local release remains separately indexed.
+
+The defense Orders panel shows the health a primary hit would remove
+from the current target, including the source's temporary armor. The
+preview and battle share the damage calculation. A preview does not
+fire or issue a target order. On armor expiration, the Orders panel
+updates on that frame.
+
+The 0.90.1 browser case showed range and health without damage. On the
+updated level 100 case, the mortar preview showed 3.6 damage through
+90% armor. The actual hit reduced the source to 996.4 HP. The forecast
+showed 36 damage on the frame the armor expired. The separate mobile
+target preview checked targeting and focus without changing orders.
+
+All 100 standard-seed audit runs won and matched every 0.90.1 result
+and checkpoint hash. Validation passed 655 Node tests and eight general
+Chromium checks. Eight launcher
+tests and ten Android tooling tests passed. The extracted package
+launched at its default local address. Chromium retired cache 100
+after upgrading to 101, then recovered automatic and manual saves
+and their Flood coverage offline.
+
+The browser ZIP is 167,771 bytes. The code 97 debug APK is 3,451,445
+bytes and contains the same 34 runtime files. Its three JVM tests
+passed. Lint recorded zero errors and two existing warnings. Android
+device installation, upgrades and assistive input remain open.

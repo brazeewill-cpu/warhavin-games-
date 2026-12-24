@@ -255,3 +255,8 @@ upgrade, or cut pressure while the armor lasts.
 Legacy checkpoints keep their original source rules. Restarting the
 mission starts a fresh map with the current campaign rules. Capture
 missions, the tutorial, and expeditions use their existing openings.
+
+The selected defense’s target preview shows how much health its primary
+hit would remove under current conditions. It includes the source’s armor
+and remaining time when the source is the target. A mortar’s other splash
+hits or a Storm coil’s later jumps can deal different damage.
