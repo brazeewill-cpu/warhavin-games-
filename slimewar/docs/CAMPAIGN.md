@@ -231,3 +231,27 @@ available mission.
 The battlefield and debrief display whole seconds using the simulation’s
 timer tolerance. A completed 30-second hold displays `0:30` in the debrief
 even when the saved elapsed time has a tiny rounding remainder.
+
+## Opening source armor in 0.90.1
+
+New campaign and replay assaults in chapters 6 through 10 start with
+temporary armor on the Flood source. It still has 1,000 HP and takes damage
+during the opening. After the listed active time, attacks deal their full
+damage. Preparation and pause do not advance that clock.
+
+| Chapter | Damage absorbed | Active seconds |
+| --- | ---: | ---: |
+| 6 | 50% | 9 |
+| 7 | 60% | 10 |
+| 8 | 70% | 10 |
+| 9 | 80% | 12 |
+| 10 | 90% | 25 |
+
+The atlas previews the opening rule. During play, the briefing and source
+readout show the remaining time. Nature’s pulse can still clear nearby
+Flood to open firing positions. Defenses can use the opening to build,
+upgrade, or cut pressure while the armor lasts.
+
+Legacy checkpoints keep their original source rules. Restarting the
+mission starts a fresh map with the current campaign rules. Capture
+missions, the tutorial, and expeditions use their existing openings.

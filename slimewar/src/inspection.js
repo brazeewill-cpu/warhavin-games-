@@ -3,7 +3,7 @@
  */
 import {
   CAPTURE_RADIUS, PULSE_DAMAGE, TOWER_TYPES, createCaptureZoneReport, getPulseCooldown,
-  previewPulse, quoteTowerPlacement,
+  getSourceArmor, previewPulse, quoteTowerPlacement,
 } from './engine.js';
 import { getFloodDepth, getFloodSurface } from './flood.js';
 import { soldierEdge, SOLDIER_MAX_STEP } from './navigation.js';
@@ -35,6 +35,12 @@ export function sourceReturnSeconds(state) {
   return Math.max(0, Math.ceil(state.expedition.regrowthRemaining - 1e-8));
 }
 
+/** Use the same active-time boundary as source damage. */
+export function sourceArmorText(state) {
+  const armor = getSourceArmor(state);
+  return armor ? `Source armor absorbs ${100 - armor.damagePercent}% of damage for ${Math.ceil(armor.until - state.elapsed - 1e-8)}s of active play` : '';
+}
+
 /** Share the survival countdown between the mission header and the map.
  * Growth keeps its original clock while the source is down, but no points accrue. */
 export function createFloodReport(state) {
@@ -43,8 +49,9 @@ export function createFloodReport(state) {
   if (flood.hp > 0) {
     const depth = getFloodDepth(state, tiles[flood.y * width + flood.x]);
     const pressure = frozen ? 'Flood frozen' : `${flood.growthMultiplier.toFixed(1)}×`;
+    const armor = sourceArmorText(state);
     return {
-      detail: `Core ${Math.ceil(flood.hp)} HP · ${Math.floor(flood.expansionPoints)} / 500 points · ${pressure} · source depth ${depth.toFixed(1)}`,
+      detail: `Core ${Math.ceil(flood.hp)} HP · ${Math.floor(flood.expansionPoints)} / 500 points · ${pressure} · source depth ${depth.toFixed(1)}${armor ? ` · ${armor}` : ''}`,
       countdown: null,
     };
   }
@@ -146,6 +153,10 @@ export function createTileReport(state, point) {
   const details = [`Column ${x + 1}, row ${y + 1}, ${tile.terrain}, height ${tile.elevation}.`];
   if (node === 'neutral') details.push('Neutral node.');
   else if (nodeHealth) details.push(`${node === 'home' ? 'Home base' : 'Flood source'}: ${roundedHealth(nodeHealth.hp)} / ${roundedHealth(nodeHealth.maxHp)} health.`);
+  if (node === 'source' && nodeHealth?.hp > 0) {
+    const armor = sourceArmorText(state);
+    if (armor) details.push(armor + '.');
+  }
   if (node === 'source' && nodeHealth?.hp <= 0) {
     const { detail, countdown } = createFloodReport(state);
     details.push(countdown ? detail + '.' : detail);

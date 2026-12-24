@@ -112,6 +112,20 @@ const profiles=Object.freeze(Array.from({length:100},(_,index)=>{
   });
 }));
 
+const assaultArmor=Object.freeze([
+  Object.freeze({ damagePercent:50, until:9 }),
+  Object.freeze({ damagePercent:40, until:10 }),
+  Object.freeze({ damagePercent:30, until:10 }),
+  Object.freeze({ damagePercent:20, until:12 }),
+  Object.freeze({ damagePercent:10, until:25 }),
+]);
+
+/** Opening protection applies to new destroy missions in chapters six through ten. */
+export function getAssaultArmorProfile(level) {
+  if(!campaignLevel(level)||level<52||level%2!==0)return null;
+  return assaultArmor[Math.floor((level-1)/10)-5];
+}
+
 /** The original campaign accepts/coerces levels into the inclusive 1–100 range. */
 export function getMission(level=1){return profiles[clampLevel(level)-1];}
 

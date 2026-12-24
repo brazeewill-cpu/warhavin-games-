@@ -932,6 +932,7 @@ async function run() {
       const scout=await openBriefing(page,'Scout a mortar position'),before=await saved(page);
       assert.equal(before.phase,'wave');assert.ok(Math.abs(before.elapsed-20)<1e-6);
       assert.equal(before.towers.length,0);assert.equal(before.purgeCooldown,25);assert.equal(before.flood.hp,1000);
+      assert.match(await page.locator('#assault-armor').textContent(),/absorbs 90% of damage for 5s of active play/);
       assert.ok(Math.abs(before.coins-2100)<1e-6,'ordinary income paid for the available mortar');
       const guidance=page.locator('#assault-guidance');
       assert.equal(await guidance.count(),1,'the assault briefing shows current tactical options');
@@ -971,7 +972,7 @@ async function run() {
       await page.locator('#pause-button').tap();await frame(page);await idle(page);
       const fought=await saved(page);
       assert.equal(fought.towers.length,1);assert.equal(fought.towers[0].targetPriority,'source');
-      assert.equal(fought.flood.hp,964);assert.equal(fought.core.hp,before.core.hp);
+      assert.ok(Math.abs(fought.flood.hp-996.4)<1e-8);assert.equal(fought.core.hp,before.core.hp);
       assert.equal(fought.session.paused,true);
       return{
         level:100,blockedCannon:true,clearFundedMortar:true,pulseRechargeSeconds:25,uniqueRecommendation:true,scoutSavedUnchanged:true,

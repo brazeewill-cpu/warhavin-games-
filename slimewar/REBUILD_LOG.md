@@ -5634,3 +5634,43 @@ APK is 3,450,309 bytes, compared with 3,450,229 in 0.89.3 and 3,438,317 in
 0.80.0. The December 23 OSV Maven scan matched zero advisories across 130
 build, 14 runtime and two additional unit-test entries. Physical Android
 installation, upgrade and assistive-input checks remain open.
+
+## 0.90.1 · Late assault pacing · 2026-12-24 UTC
+
+Continued from 0.90.0 at `0aa8c3d610714ead84754c65b79490af172f808b`.
+The runtime commit is `8e565d5657dc401dc671eb3958ecb8ecfac56f85`.
+The 0.88.0 local delivery remains separately indexed.
+
+New late campaign and replay assaults give the 1,000-HP Flood source
+temporary armor. Across chapters 6 through 10, the armor absorbs 50%,
+60%, 70%, 80% and 90% of damage for 9, 10, 10, 12 and 25 active seconds.
+The atlas previews the rule. The source readout and mission briefing show
+the current protection and remaining time. Saved armor survives reload.
+Legacy checkpoints continue using the rules recorded at their creation.
+
+The standard-seed breach won all 100 missions. All 75 missions outside
+the armor tiers matched 0.90.0, including final state hashes and
+checkpoint results. Across three seeds, breach won all 75 armored maps
+with full home health. Chapter breach times ranged from 9.5–9.7 seconds
+in chapter 6 to 25.2–25.3 in chapter 10. Adapted defense-first also won
+all 75 runs with full home health.
+
+The first armor draft lowered cannon-only defense-first wins from 72 to
+68 out of 75. Shortening the windows restored outcome parity in every
+trial. The same two time limits in levels 52 and 66 and one home loss
+in level 100 remain. Further pacing work should measure actual player
+openings across chapters and use those established comparisons.
+
+The 167,603-byte browser ZIP passed its extracted launcher check and
+served the verified game at the default local address. Chromium moved
+from cache 99 to 100, retired the previous cache, and recovered automatic
+and manual saves offline with matching Flood coverage.
+
+Validation passed 655 Node tests, eight Python launcher tests and ten
+Android tooling tests. Final Chromium checks covered the four assault
+scenarios and the mobile atlas armor preview. The Android code 96 debug
+APK passed its three JVM tests, and its 34 web files matched the browser
+build. Lint reported zero errors and the existing two warnings. The
+December 24 OSV Maven check found zero matches across 130 build, 14
+runtime and two additional test entries. Physical Android checks remain
+open.

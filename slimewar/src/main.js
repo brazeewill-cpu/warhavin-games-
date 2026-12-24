@@ -7,14 +7,14 @@ import { clearFloodDepth } from './flood.js';
 import { createCheckpointScheduler } from './checkpoints.js';
 import { createPointerController } from './input.js';
 import { createOperationScope } from './operations.js';
-import { getMission, canPlayCampaignLevel, getCampaignContinuation, getKnownRunSeed } from './campaign.js';
+import { getMission, getAssaultArmorProfile, canPlayCampaignLevel, getCampaignContinuation, getKnownRunSeed } from './campaign.js';
 import { createBattleDebrief } from './debrief.js';
 import { captureSupply, createSupplyReport, projectDraftNodeAddition, projectDraftNodeUpgrade } from './supply.js';
 import { encodePortableSave, encodePortableSlotSnapshot, decodePortableSave, MAX_PORTABLE_SAVE_BYTES } from './portable.js';
 import { createRenderGate } from './paint.js';
 import { createTrainingReport } from './training.js';
 import { soldierEdge } from './navigation.js';
-import { createTileReport, createFloodReport, formatFloodCoverage, sourceReturnSeconds, createLandmarkTargets, createFlagRecovery, placementNeedsResources } from './inspection.js';
+import { createTileReport, createFloodReport, formatFloodCoverage, sourceArmorText, sourceReturnSeconds, createLandmarkTargets, createFlagRecovery, placementNeedsResources } from './inspection.js';
 import { createDefenseReport, filterDefenseRoster } from './intelligence.js';
 import { EXPEDITIONS, ENDLESS_EXPEDITIONS, getExpedition, createCustomExpedition, scoreExpedition } from './expeditions.js';
 
@@ -2037,6 +2037,8 @@ async function renderMenu(page,detail=null){
   if(page==='atlas-mission'){
     const profile=getMission(atlasLevel);heading(`Mission ${String(atlasLevel).padStart(3,'0')}`,`${profile.regionName} · Chapter ${profile.chapter}`);
     const card=node('section',undefined,{class:'briefing-card'});card.append(node('h3',profile.title),node('p',profile.briefing),node('p',missionObjective(atlasLevel)),node('p',`Home: column ${profile.home.x+1}, row ${profile.home.y+1}. Flood source: column ${profile.flood.x+1}, row ${profile.flood.y+1}.${profile.neutral?` Neutral node: column ${profile.neutral.x+1}, row ${profile.neutral.y+1}.`:''}`),node('p','This previews a new expedition. Existing saved games keep their own terrain and encounter positions.',{class:'muted'}));content.append(card);
+    const armor=getAssaultArmorProfile(atlasLevel);
+    if(armor)card.append(node('p',`Opening armor absorbs ${100-armor.damagePercent}% of source damage for ${armor.until} active seconds.`));
     const start=menuButton(`Start level ${atlasLevel}`,()=>launch(atlasLevel,progress.completed.includes(atlasLevel)?'replay':'campaign'),'primary');start.disabled=!missionUnlocked(atlasLevel);content.append(start,menuButton('Back to campaign atlas',()=>renderMenu('atlas')));renderCampaignHistory(content,menuButton,isCurrent,page);
   }
   if(page==='briefing'){
@@ -2054,6 +2056,8 @@ async function renderMenu(page,detail=null){
     const recovery=active&&createFlagRecovery(state);
     // The capture report already shows the live objective and exact required hold.
     if(!recovery)card.append(node('p',actualObjective()));
+    const armor=active&&sourceArmorText(state);
+    if(armor)card.append(node('p',armor+'.', {id:'assault-armor'}));
     card.append(node('p',`Home: column ${state.core.x+1}, row ${state.core.y+1}. Flood source: column ${state.flood.x+1}, row ${state.flood.y+1}.${state.neutral?` Neutral node: column ${state.neutral.x+1}, row ${state.neutral.y+1}.`:''}`));content.append(card);
     if(active&&['campaign','replay'].includes(state.mode)){
       const capture=state.objective.type==='capture';

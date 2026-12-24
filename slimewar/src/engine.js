@@ -5,7 +5,7 @@ import {
 } from './flood.js';
 import { createSoldierRouteCache, canSoldierRally, previewSoldierRally, soldierEdge } from './navigation.js';
 import { emitEvent, EVENT_LIMIT } from './events.js';
-import { getMission, missionTerrain, floodSeeds } from './campaign.js';
+import { getMission, missionTerrain, floodSeeds, getAssaultArmorProfile } from './campaign.js';
 import { getExpedition, validateExpedition } from './expeditions.js';
 
 export const TOWER_TYPES = Object.freeze({
@@ -222,7 +222,11 @@ function createBattlefield(level, mode, seed, assaultPacing) {
     state.tiles.push({ x, y, terrain, elevation: x === state.core.x && y === state.core.y ? 100 : 0, slime: 0, maxSlime: 26 * state.difficultyScale, slow: 0 });
   }
   for (const point of floodSeeds(mission)) infect(state, tileAt(state, point.x, point.y));
-  if (assaultPacing && state.mode !== 'tutorial') seedAssaultApproach(state);
+  if (assaultPacing && state.mode !== 'tutorial') {
+    seedAssaultApproach(state);
+    const armor = getAssaultArmorProfile(level);
+    if (armor) state.flood.openingArmor = { ...armor };
+  }
   Object.assign(tileAt(state, state.flood.x, state.flood.y), { slime: 1000, maxSlime: 1000 });
   initializeFloodWater(state);
   state.events = [];
@@ -599,10 +603,27 @@ export function applyTerrainEdit(state, id, positions, delta, transactionId) {
   return result;
 }
 
+/** Saved runs without an opening armor record keep their original damage rules. */
+export function getSourceArmor(state) {
+  const armor = state.flood.openingArmor;
+  return armor && state.flood.hp > 0 && state.elapsed + EPSILON < armor.until ? armor : null;
+}
+
+function validOpeningArmor(state) {
+  const armor = state.flood?.openingArmor;
+  return armor === undefined || !!armor && !Array.isArray(armor)
+    && ['campaign', 'replay'].includes(state.mode) && state.objective?.type === 'destroy'
+    && !!getAssaultArmorProfile(state.level)
+    && Number.isInteger(armor.damagePercent) && armor.damagePercent > 0 && armor.damagePercent < 100
+    && Number.isInteger(armor.until) && armor.until > 0 && armor.until <= 60;
+}
+
 function hit(state, tile, damage) {
   if (tile.x === state.flood.x && tile.y === state.flood.y) {
     const wasAlive = state.flood.hp > 0;
-    state.flood.hp = Math.max(0, state.flood.hp - damage);
+    const armor = getSourceArmor(state);
+    const sourceDamage = armor ? damage * armor.damagePercent / 100 : damage;
+    state.flood.hp = Math.max(0, state.flood.hp - sourceDamage);
     tile.slime = state.flood.hp; tile.maxSlime = 1000;
     if (!state.flood.hp) clearFloodDepth(state, tile);
     if (wasAlive && !state.flood.hp && state.mode === 'expedition' && state.objective.type === 'survive') state.expedition.regrowthRemaining = 20;
@@ -1167,6 +1188,7 @@ export function validateState(state) {
     && validStateTiles(state.tiles)
     && gridPoint(state.core) && finite(state.core, ['hp', 'maxHp']) && state.core.maxHp === 1000 && gridPoint(state.flood) && state.flood.maxHp === 1000
     && finite(state.flood, ['hp', 'maxHp', 'baseGeneration', 'expansionPoints', 'growthMultiplier', 'growthStep', 'nextGrowthAt'])
+    && validOpeningArmor(state)
     && finite(state, ['elapsed', 'coins', 'wave', 'waveTime', 'waveDuration', 'difficultyScale', 'damageScale', 'nextTowerId', 'nextSoldierId', 'nextResourceNodeId', 'defeatCredits', 'resourceDefeats', 'randomState', 'purgeCooldown'])
     && Array.isArray(state.towers) && state.towers.length <= WIDTH * HEIGHT && state.towers.every(validTower)
     && Array.isArray(state.soldiers) && state.soldiers.every(soldier => point(soldier) && finite(soldier, ['id', 'towerId', 'hp', 'maxHp', 'slot', 'cellX', 'cellY', 'deploymentRemaining', 'respawnRemaining', 'attackCooldown']) && gridPoint({ x: soldier.cellX, y: soldier.cellY }) && Number.isSafeInteger(soldier.id) && Number.isInteger(soldier.slot) && soldier.slot >= 0 && soldier.slot < 5 && soldier.maxHp === 100 && typeof soldier.alive === 'boolean' && typeof soldier.deployed === 'boolean' && (!soldier.waypoint || gridPoint(soldier.waypoint)))

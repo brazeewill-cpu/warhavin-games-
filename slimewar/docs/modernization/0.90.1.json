@@ -1,0 +1,18 @@
+{
+  "version": "0.90.1",
+  "versionCode": 96,
+  "cacheGeneration": 100,
+  "runtimeBytes": 534508,
+  "integritySha256": "407f325ff4960677abfe81b67c373fbbd785e765638fda79a871e73546337493",
+  "summary": "New campaign and replay assaults in chapters six through ten give the 1,000-HP Flood source temporary opening armor. Mission and atlas briefings explain how much damage it absorbs and when it expires.",
+  "verification": "The standard-seed breach won every mission. All 75 unaffected missions matched 0.90.0. Across three seeds on the 25 armored maps, the breach and adapted-defense openings each won 75 of 75 trials. The cannon-only defense-first opening won the same 72 of 75 trials as the baseline. Checkpoint tests cover old saves, partial damage, pause and armor expiration.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 96 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "campaign-rush-pacing": "Measure human play and other aggressive opening strategies across chapters and seeds. Version 0.90.1 extends the default breach on all 25 late assaults and preserves the sampled defense-first approach."
+  },
+  "resolved": {}
+}
