@@ -5705,3 +5705,37 @@ The browser ZIP is 167,771 bytes. The code 97 debug APK is 3,451,445
 bytes and contains the same 34 runtime files. Its three JVM tests
 passed. Lint recorded zero errors and two existing warnings. Android
 device installation, upgrades and assistive input remain open.
+
+## 0.90.3 · Live target focus · 2026-12-25 UTC
+
+Continued from 0.90.2 at `ac7dc7f34a28c9816ace8b73ec9379ba0c7ff76a`.
+The runtime commit is `7b73d69a36a980233541b546be2776fb166540d0`.
+The verified 0.88.0 local release remains separately indexed.
+
+On 0.90.2, a cannon cleared the previewed 4-HP tile between regular
+HUD draws. Activating Focus target then moved the cursor from the
+chosen tower at column 7 to the empty tile at column 9. Queued target
+focus now checks the current engine target before it moves the map.
+A changed or unavailable target refreshes Orders. The preview only
+rechecks the tower's neighborhood when processing a focus request.
+
+The extracted 167,832-byte ZIP passed its launcher integrity check
+and served the game on the default local address. Chromium upgraded
+from cache 101 to 102 and preserved automatic and manual saves and
+their Flood coverage during offline recovery.
+
+The updated phone test kept the cursor, selected defense and autosave
+request count stable while rejecting that stale command. The armor
+and targeting regression passed in the same suite. A standard-seed
+breach audit won all 100 missions and matched the 0.90.2 result and
+checkpoint hashes.
+
+Android code 98 uses the same 34 runtime files as the browser build.
+The 3,451,545-byte debug APK passed three JVM tests and ten Android
+tooling tests. Lint reported zero errors and the two existing warnings.
+Physical Android installation, upgrades and assistive input remain
+open.
+
+Validation passed 655 Node tests, eight general Chromium scenarios,
+19 rapid-input scenarios, two focused target cases and eight Python
+launcher tests.

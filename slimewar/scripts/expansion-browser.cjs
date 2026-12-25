@@ -2027,13 +2027,32 @@ async function run() {
       await expectMarker(true,'the restored fallback target is marked');
       await idle(page);
       assert.deepEqual(checkpointContents(await saved(page)),checkpointContents(paused),'loading and inspecting the preview preserve the paused battle and orders');
+
+      await page.locator('#pause-button').tap();await frame(page);
+      await advanceScoutingFrames(page,6);
+      const oldTarget=await preview.textContent();
+      assert.match(oldTarget,/Flood tile at column 9, row 1.*4 HP/);
+      await advanceScoutingFrames(page,1);
+      const stale=await stats(page);
+      assertNear(stale.elapsed,.9,'the next shot lands between regular HUD updates');
+      assert.equal(await preview.textContent(),oldTarget,'the HUD still describes the cleared tile');
+      await focusTarget.evaluate(button=>button.click());
+      await frame(page);
+      const refreshed=await stats(page);
+      assert.deepEqual(refreshed.cursor,stale.cursor,'a cleared target must not move the camera');
+      assert.equal(refreshed.inspection.focusFlushes,stale.inspection.focusFlushes);
+      assert.equal(refreshed.inspection.focusCanceled,stale.inspection.focusCanceled+1);
+      assert.equal(refreshed.autosave.requests,stale.autosave.requests);
+      assert.equal(refreshed.selectedTower?.id,stale.selectedTower?.id);
+      assert.doesNotMatch(await preview.textContent(),/Flood tile at column 9, row 1/);
+
       return{backend,viewport,restoredPriority:'source',fallbackOutOfRange:true,inRangeSource:true,noTarget:true,
         pausedPreview:true,restoredPreview:true,previewStateUnchanged:true,
         localTarget,localHealth:[26,4],sourceHealth:[1000,978],
         targetMarkerLive:true,targetMarkerPaused:true,targetMarkerRestored:true,focusMovesCamera:true,
         focusLeavesCheckpointUnchanged:true,noTargetFocusDisabled:true,markerClearedOnSelection:true,
         markerClearedOnHome:true,markerClippedOffscreen:true,pausedTargetOnUnobstructedMap:true,
-        focusHeldIntentCanceled:true,focusBurstFlushes:1};
+        focusHeldIntentCanceled:true,focusBurstFlushes:1,clearedTargetFocusRejected:true};
     },{viewport:{width:390,height:844},touch:true,controlledClock:true});
 
     await scenario('new defenses and burst tactical orders survive real manual save and load', async (page,context) => {

@@ -1240,6 +1240,11 @@ function flushMapFocus(){
   if(request.previewType){
     const point=mapPreviewPoint(request.previewType);
     if(!point||request.towerId!==selectedTower||request.point.x!==point.x||request.point.y!==point.y)return;
+    if(request.previewType==='attack-target'){
+      // A shot can change the target between HUD draws.
+      const live=game.previewTowerTarget(state,request.towerId)?.target;
+      if(live?.x!==point.x||live?.y!==point.y){inspectionStats.focusCanceled++;update(false);return;}
+    }
     if(isBuildPreviewFocus(request.previewType)){
       if(request.plan!==buildPlan||request.planVersion!==buildPlanVersion)return;
       if(request.previewType==='nearby-build-site'){
