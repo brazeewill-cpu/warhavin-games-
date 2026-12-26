@@ -711,6 +711,47 @@ async function run() {
       };
     },{viewport:{width:390,height:844},touch:true,controlledClock:true});
 
+    for(const viewport of [{width:320,height:568},{width:640,height:360},{width:568,height:320}]){
+      await scenario(`fast pulse preview stays readable at ${viewport.width}x${viewport.height}`,async page=>{
+        await seedBriefing(page,{level:100,largeText:true});
+        await startScoutingWave(page);
+        await page.locator('#speed-button').tap();await frame(page);
+        const before=await stats(page);
+        await page.locator('#pulse-button').tap();await frame(page);
+        await advanceScoutingFrames(page,3);
+        const active=await stats(page);
+        assert.ok(Math.abs(active.elapsed-before.elapsed-.6)<1e-6);
+        const layout=await page.evaluate(()=>{
+          const bounds=id=>document.querySelector(id).getBoundingClientRect();
+          const map=bounds('#battlefield'),caption=bounds('#pulse-preview-status');
+          const notice=document.querySelector('#notification');
+          return {bar:bounds('.battle-bar').bottom,mapTop:map.top,mapBottom:map.bottom,
+            captionTop:caption.top,captionBottom:caption.bottom,text:document.querySelector('#pulse-preview-status').textContent,
+            limit:getComputedStyle(notice).opacity==='0'?innerHeight:bounds('#notification').top};
+        });
+        assert.ok(layout.mapTop>=layout.bar-1&&layout.captionTop>=layout.mapBottom&&layout.captionBottom<=layout.limit+1,JSON.stringify(layout));
+        assert.match(layout.text,/25s.*Hold to preview/);
+        assert.ok(layout.mapBottom-layout.mapTop>=110);
+        assert.equal(await page.locator('#battlefield').getAttribute('aria-describedby'),'pulse-preview-status');
+        await page.keyboard.press('ArrowRight');await frame(page);
+        assert.equal(await page.locator('#pulse-button').getAttribute('aria-pressed'),'true');
+        await page.keyboard.press('Enter');
+        // Read the four-second result before waiting for IndexedDB on slow hosts.
+        const result=await page.evaluate(()=>{
+          window.__advanceScoutingFrames(2,0);
+          const notice=document.querySelector('#notification');
+          return {text:notice.textContent,opacity:getComputedStyle(notice).opacity};
+        });
+        assert.match(result.text,/Pulse hit no Flood/);
+        assert.equal(result.opacity,'1');
+        assert.equal(await page.locator('body.manual-pulse').count(),0);
+        assert.equal(await page.locator('#pulse-preview-status').isVisible(),false);
+        await idle(page);
+        assert.equal((await saved(page)).purgeCooldown,25);
+        return layout;
+      },{viewport,touch:true,controlledClock:true});
+    }
+
     await scenario('level 100 phone pulse scouting only focuses before explicit clearing and cooldown',async page=>{
       await seedBriefing(page,{level:100,seed:73491,largeText:true});await startScoutingWave(page);
       assert.equal(await page.locator('body').evaluate(body=>body.classList.contains('large-text')),true);

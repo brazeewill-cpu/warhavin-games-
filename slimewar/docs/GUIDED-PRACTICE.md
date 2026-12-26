@@ -147,7 +147,9 @@ the pulse would hit. An empty preview warns that casting still starts the
 cleared, including any difference between hits and clears.
 Move the mouse or use the arrow keys to preview another tile. On touch, hold
 on a tile to see the preview before releasing. A normal tap or **Enter** casts
-through the usual controls. Cancel targeting to put the pulse away.
+through the usual controls. The live caption stays below the map while
+manual targeting is active. On short screens the map makes room for the
+caption. Cancel targeting to put the pulse away.
 
 The lesson displays the 25-active-second recharge from the saved battle.
 Pausing or opening a blocking menu freezes the timer. A positive cooldown

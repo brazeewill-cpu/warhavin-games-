@@ -138,6 +138,7 @@ atlasChapter=getMission(state.level).chapter;atlasLevel=state.level;expeditionCh
 if(Number.isSafeInteger(state.checkpointAt)&&state.checkpointAt<Number.MAX_SAFE_INTEGER)checkpointClock=Math.max(checkpointClock,state.checkpointAt);
 const writeText=(selector,text)=>{const node=$(selector);if(node.textContent!==String(text))node.textContent=String(text);};
 function notify(message){uiCounters.notices++;pendingNotice=String(message);if(faulted)flushFeedback(performance.now());}
+const pulseAimNotice='Aim at a Flood patch. Hold on touch to preview, then release to cast. Press Enter to cast at the cursor.';
 const advanceNotice='The Flood is advancing.';
 function dismissNotice(message){
   if(message===undefined||pendingNotice===message)pendingNotice=null;
@@ -149,7 +150,17 @@ function dismissNotice(message){
   }
 }
 function flushFeedback(now){
-  if(pendingNotice!==null){const message=pendingNotice;pendingNotice=null;uiCounters.noticeFlushes++;writeText('#notification',message);$('#notification').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#notification').classList.remove('visible'),4000);pendingAnnouncement=message;}
+  if(pendingNotice!==null){
+    const message=pendingNotice,notice=$('#notification');
+    pendingNotice=null;uiCounters.noticeFlushes++;
+    writeText('#notification',message);
+    // Manual aiming already shows the instructions beside the map.
+    notice.classList.toggle('pulse-instructions',message===pulseAimNotice);
+    notice.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>notice.classList.remove('visible'),4000);
+    pendingAnnouncement=message;
+  }
   if(pendingAnnouncement!==null&&now-announcementAt>=250){if(settings.announcements)writeText('#screen-reader',pendingAnnouncement);pendingAnnouncement=null;announcementAt=now;}
 }
 function node(tag,text,attributes={}) { const element=document.createElement(tag);if(text!==undefined)element.textContent=text;for(const [name,value]of Object.entries(attributes))element.setAttribute(name,String(value));return element; }
@@ -764,8 +775,8 @@ bindIntent('#pulse-button',()=>{
   clearSelection();view.inspect=false;view.pan=false;
   pulseMode='manual';selectedType=null;selectedTower=null;
   setCursor(view.hover||state.core);
-  cameraUI();update();focusBattlefield();
-  notify('Aim at a Flood patch. Hold on touch to preview, then release to cast. Press Enter to cast at the cursor.');
+  cameraUI();update();refreshPulsePreview();focusBattlefield();
+  notify(pulseAimNotice);
 },()=>[pulseMode,buildPlanVersion,$('#defenses-panel').hidden]);
 bindIntent('#upgrade-button',()=>{
   if(paused||faulted)return;
@@ -942,6 +953,11 @@ function refreshPulsePreview(){
     }
   }else if(pulsePreviewKey.length){pulsePreviewKey=[];view.pulsePreview=null;}
   if(status.hidden===aiming)status.hidden=!aiming;
+  const manual=aiming&&pulseMode==='manual';
+  if(document.body.classList.contains('manual-pulse')!==manual){
+    document.body.classList.toggle('manual-pulse',manual);
+    geometryDirty=true;
+  }
   const description=canvas.getAttribute('aria-describedby');
   if(aiming&&description!==status.id)canvas.setAttribute('aria-describedby',status.id);
   else if(!aiming&&description===status.id)canvas.removeAttribute('aria-describedby');
@@ -952,7 +968,8 @@ function refreshPulsePreview(){
   }
   const detail=pulseMode==='flag'?'Tap the flag to cast. Cancel targeting in Orders to aim elsewhere.'
     :count?`${count} Flood ${count===1?'tile':'tiles'} in range.`:`No Flood here. Casting still takes ${game.PULSE_RECHARGE}s to recharge.`;
-  writeText('#pulse-preview-status',preview?`Pulse preview. Column ${preview.x+1}, row ${preview.y+1}. ${detail}`:'Aim at a tile to see the pulse area.');
+  const hint=manual?' Hold to preview. Release or press Enter to cast.':'';
+  writeText('#pulse-preview-status',(preview?`Pulse preview. Column ${preview.x+1}, row ${preview.y+1}. ${detail}`:'Aim at a tile to see the pulse area.')+hint);
 }
 function wardDeploymentOpen(){return deployTower!==null&&selectedTower===deployTower&&!faulted&&!$('#menu').open
   &&(!scoutPreview||paused&&isBuildPreviewFocus(scoutPreview.type)&&buildPlan?.type==='ward')

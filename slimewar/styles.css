@@ -184,3 +184,21 @@ button[aria-pressed=true]:hover:not(:disabled),button.selected:hover:not(:disabl
   .overlay:not(.scout-preview) h2{font-size:1.12em;margin:0 0 4px}
   .overlay:not(.scout-preview) p{margin:0 0 8px}
 }
+
+/* Keep the live pulse readout in the same viewport as the touch surface.
+   Reserve a stable height so changing target counts cannot move a held tap. */
+body.manual-pulse{
+  --pulse-space:98px;
+}
+@media(min-width:480px){
+  body.manual-pulse{--pulse-space:68px}
+}
+body.manual-pulse .map-wrap{
+  min-height:0;
+  max-height:max(110px,100svh - var(--battle-bar) - var(--pulse-space) - 22px);
+}
+body.manual-pulse #battlefield{scroll-margin-bottom:var(--pulse-space)}
+body.manual-pulse #pulse-preview-status{
+  display:block;margin:4px 0 0;padding:4px 8px;line-height:1.2;
+}
+body.manual-pulse #notification.pulse-instructions{opacity:0}

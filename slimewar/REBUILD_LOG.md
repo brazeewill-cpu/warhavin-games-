@@ -5771,3 +5771,36 @@ The level 100 phone pulse check and 19 rapid-input cases passed. Only
 the pulse scenario was rerun from the training suite after the copy
 change. The next playability check is manual targeting during fast
 combat on small screens with large text enabled.
+
+## 0.90.5 · Pulse targeting on short screens · 2026-12-26 UTC
+
+Continued from 0.90.4 at `3a8c709ae848230575c1252359651a918453d16c`.
+Runtime commit `d7957746a15ee241a18a736bc433c6af46aa596d` reserves
+space for the live target description when manual pulse aiming begins.
+The aim instructions now stay with that description. The duplicate
+floating message stays out of the way during aiming while the existing
+screen-reader announcement and separate cast result remain available.
+
+At 320 × 568 with large text and 2× speed the empty-cast warning used
+to end at pixel 617. The floating instructions covered the view from
+pixel 400. The revised caption ends at pixel 544. Controlled Chromium
+checks also passed at 640 × 360 and 568 × 320, including arrow movement,
+Enter, restoration of normal layout and the saved 25-second cooldown.
+The level 100 touch scenario, tutorial pulse practice and announcement
+test passed. These were selected cases from their respective suites.
+
+The standard breach audit won all 100 missions with identical results
+and checkpoint hashes to 0.90.4. Validation passed 656 Node tests and
+verified 19 release records. The 34 runtime files grew by 1,156 bytes.
+
+The extracted 168,367-byte ZIP passed its integrity check and launched
+on the default local address. Eight Python launcher and eight general
+Chromium checks passed. Chromium upgraded from cache 103 to 104 and
+recovered automatic and manual checkpoints offline with unchanged Flood
+coverage. Android build 100 packages the same files in a 3,452,149-byte
+debug APK with the previous certificate. Ten tooling tests and three
+JVM tests passed. Lint reported no errors and the same two warnings.
+
+All 19 rapid-input scenarios passed.
+Physical Android installation, upgrade and assistive input remain open.
+Next check rotation while aiming and canceling targeting on a phone.

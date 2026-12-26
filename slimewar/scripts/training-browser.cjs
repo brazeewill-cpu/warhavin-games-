@@ -664,7 +664,7 @@ async function run() {
         assert.equal(await previewStatus.getAttribute('data-row'),String(point.y+1));
         assert.equal(await previewStatus.getAttribute('data-affected'),String(affected));
         const countCopy=affected===0?'No Flood here. Casting still takes 25s to recharge.':`${affected} Flood ${affected===1?'tile':'tiles'} in range.`;
-        assert.equal(await previewStatus.textContent(),`Pulse preview. Column ${point.x+1}, row ${point.y+1}. ${countCopy}`);
+        assert.equal(await previewStatus.textContent(),`Pulse preview. Column ${point.x+1}, row ${point.y+1}. ${countCopy} Hold to preview. Release or press Enter to cast.`);
         assert.equal(await previewVisible(page),1);
       }
       async function assertPreviewHidden(){
