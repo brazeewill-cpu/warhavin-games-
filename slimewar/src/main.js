@@ -554,9 +554,14 @@ function activate(x,y){
       pulseMode=false;cancelViewInput();update();
       return notify('The flag no longer needs this pulse. Check Mission briefing.');
     }
-    if(action(game.usePurge(state,x,y),'The pulse cleared a Flood patch.',{mapChanged:true})){
+    const result=game.usePurge(state,x,y);
+    if(action(result,null,{mapChanged:true})){
       pulseMode=false;
-      if(flagCast){
+      if(!flagCast){
+        if(!result.affected)notify(`Pulse hit no Flood. Recharging for ${game.PULSE_RECHARGE}s.`);
+        else if(result.cleared<result.affected)notify(`Pulse hit ${result.affected} Flood ${result.affected===1?'tile':'tiles'} and cleared ${result.cleared}.`);
+        else notify(`Pulse cleared ${result.cleared} Flood ${result.cleared===1?'tile':'tiles'}.`);
+      }else{
         const zone=game.createCaptureZoneReport(state);
         if(zone.contested)notify('Flood still contests the flag. Clear the remaining tiles before the hold can start.');
         else if(!zone.friendly)notify('Flag cleared. Use Help to scout a cannon position inside the ring.');
@@ -946,7 +951,7 @@ function refreshPulsePreview(){
     if(status.dataset[id]!==String(value))status.dataset[id]=String(value);
   }
   const detail=pulseMode==='flag'?'Tap the flag to cast. Cancel targeting in Orders to aim elsewhere.'
-    :count?`${count} Flood ${count===1?'tile':'tiles'} in range.`:'No Flood in this area.';
+    :count?`${count} Flood ${count===1?'tile':'tiles'} in range.`:`No Flood here. Casting still takes ${game.PULSE_RECHARGE}s to recharge.`;
   writeText('#pulse-preview-status',preview?`Pulse preview. Column ${preview.x+1}, row ${preview.y+1}. ${detail}`:'Aim at a tile to see the pulse area.');
 }
 function wardDeploymentOpen(){return deployTower!==null&&selectedTower===deployTower&&!faulted&&!$('#menu').open

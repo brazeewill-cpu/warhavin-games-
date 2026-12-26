@@ -142,7 +142,9 @@ find another patch. Select **Nature’s pulse** and then tap the tile to cast.
 The pulse clears Flood within 2.2 tiles. Attack towers can damage the core.
 
 While aiming, the map shades the affected area and outlines the Flood tiles
-the pulse would hit. The caption shows the count or reports an empty area.
+the pulse would hit. An empty preview warns that casting still starts the
+25-second recharge. After a manual cast, the message reports how many tiles
+cleared, including any difference between hits and clears.
 Move the mouse or use the arrow keys to preview another tile. On touch, hold
 on a tile to see the preview before releasing. A normal tap or **Enter** casts
 through the usual controls. Cancel targeting to put the pulse away.

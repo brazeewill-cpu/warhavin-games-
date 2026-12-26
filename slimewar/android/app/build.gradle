@@ -11,8 +11,8 @@ android {
         applicationId 'com.herogames.slimewar'
         minSdk 29
         targetSdk 36
-        versionCode 98
-        versionName '0.90.3'
+        versionCode 99
+        versionName '0.90.4'
     }
 
     buildTypes {

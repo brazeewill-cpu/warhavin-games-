@@ -663,7 +663,7 @@ async function run() {
         assert.equal(await previewStatus.getAttribute('data-column'),String(point.x+1));
         assert.equal(await previewStatus.getAttribute('data-row'),String(point.y+1));
         assert.equal(await previewStatus.getAttribute('data-affected'),String(affected));
-        const countCopy=affected===0?'No Flood in this area.':`${affected} Flood ${affected===1?'tile':'tiles'} in range.`;
+        const countCopy=affected===0?'No Flood here. Casting still takes 25s to recharge.':`${affected} Flood ${affected===1?'tile':'tiles'} in range.`;
         assert.equal(await previewStatus.textContent(),`Pulse preview. Column ${point.x+1}, row ${point.y+1}. ${countCopy}`);
         assert.equal(await previewVisible(page),1);
       }
@@ -767,6 +767,7 @@ async function run() {
       assert.equal(cast.purgeCooldown,25);assert.equal(cast.elapsed,0);
       const changed=started.tiles.flatMap((tile,index)=>tile.slime!==cast.tiles[index].slime?[index]:[]);
       const projected=expected.affected.map(tile=>tile.y*started.width+tile.x);
+      assert.equal(await page.locator('#notification').textContent(),`Pulse cleared ${changed.length} Flood ${changed.length===1?'tile':'tiles'}.`);
       assert.deepEqual(changed,projected,'the actual cast affects exactly the previewed Flood tiles');
       await assertPreviewHidden();
       assert.equal(await control.getAttribute('aria-pressed'),'false');
@@ -806,6 +807,14 @@ async function run() {
       assert.equal((await assertLessonVisible(page,id)).status,'ready');
       await page.locator('#pause-button').tap();await frame(page);await idle(page);
       assert.equal((await saved(page)).purgeCooldown,0);
+      await page.locator('#resume-button').tap();await frame(page);
+      await control.tap();await frame(page);
+      await aimAt(emptyTarget);await assertPreview(emptyTarget,0);
+      await page.locator('#battlefield').focus();
+      await page.keyboard.press('Enter');await frame(page);await idle(page);
+      assert.equal(await page.locator('#notification').textContent(),'Pulse hit no Flood. Recharging for 25s.');
+      assert.equal((await saved(page)).purgeCooldown,25);
+      await assertPreviewHidden();
       assert.deepEqual(await progress(page),{completed:[]});
       return{backend,coreGoalCount:opening.training.report.total,optionalGoalCount:opening.training.report.optionalGoals.length,
         readOnlyFocusChecks,pulseTarget,castCooldown:cast.purgeCooldown,savedCooldown:Number(checkpoint.purgeCooldown.toFixed(1)),restoredCooldown:Number(restored.purgeCooldown.toFixed(1)),

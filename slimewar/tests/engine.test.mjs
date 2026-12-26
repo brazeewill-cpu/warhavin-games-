@@ -581,7 +581,7 @@ test('Nature pulse preview copies the cast footprint and excludes the Flood core
   const restored = restoreState(decodeState(encodeState(state)));
   assert.ok(restored);
   assert.deepEqual(previewPulse(restored, x, y), expected);
-  assert.equal(usePurge(restored, x, y).ok, true);
+  assert.deepEqual(usePurge(restored, x, y), { ok: true, affected: expected.affected.length, cleared: expected.affected.length });
   const changed = restored.tiles.filter((tile, index) => tile.slime !== before.tiles[index].slime).map(point);
   assert.deepEqual(changed, expected.affected);
   assert.equal(restored.flood.hp, before.flood.hp);
@@ -622,8 +622,19 @@ test('Nature pulse preview clips an empty map corner and skips tile reads for in
   });
   assert.ok(reads.length <= 9);
   assert.ok(reads.every(index => index % state.width >= x - 2 && Math.floor(index / state.width) >= y - 2));
-  assert.equal(usePurge(state, x, y).ok, true, 'an empty area is still a legal cast');
+  assert.deepEqual(usePurge(state, x, y), { ok: true, affected: 0, cleared: 0 }, 'an empty area is still a legal cast');
   assert.equal(getPulseCooldown(state), 25);
+});
+
+test('Nature pulse counts live hits separately from clears even with saturated totals', () => {
+  const state = createLevel(2, 'campaign', 4);
+  startWave(state);
+  state.kills = state.cleared = Number.MAX_SAFE_INTEGER;
+  cell(state, 199, 99).slime = cell(state, 199, 99).maxSlime = 1e9 + 1;
+  cell(state, 198, 99).slime = cell(state, 198, 99).maxSlime = 1;
+  assert.deepEqual(usePurge(state, 199, 99), { ok: true, affected: 2, cleared: 1 });
+  assert.equal(cell(state, 199, 99).slime, 1);
+  assert.equal(state.cleared, Number.MAX_SAFE_INTEGER);
 });
 
 test('Nature pulse recharges at exact wave rollover after mixed intervals and checkpoint restore', () => {

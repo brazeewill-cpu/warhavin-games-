@@ -5739,3 +5739,35 @@ open.
 Validation passed 655 Node tests, eight general Chromium scenarios,
 19 rapid-input scenarios, two focused target cases and eight Python
 launcher tests.
+
+## 0.90.4 · Nature’s pulse feedback · 2026-12-26 UTC
+
+Continued from 0.90.3 at `ea07ab0f9a1797fab7130572a8dcfdf95d089d48`.
+Gameplay commit `61eb23782ae1948b23f305eb8c28de479498ffeb` counts the
+tiles actually hit and cleared in the existing damage pass. This keeps
+feedback accurate when a target survives or lifetime counters saturate.
+A manual pulse used to claim a clear on empty ground. The preview now
+warns that an empty cast spends the full 25-second recharge, and the
+result reports a miss. Guided flag recovery keeps its zone-specific advice.
+
+The focused Chromium practice scenario checked a touch clear and an
+empty keyboard cast, including the saved cooldown. The standard breach
+playthrough won all 100 levels with the same results and checkpoint
+hashes as 0.90.3. Breach and adapted defense also won all 36 trials
+across levels 52, 62, 72, 82, 92 and 100 with seeds 4, 42 and 24681357.
+
+Validation passed 656 Node tests and eight launcher tests. The extracted
+167,986-byte ZIP passed its integrity check and launched at the default
+local address. Chromium moved from cache 102 to 103 and recovered both
+automatic and manual checkpoints with unchanged Flood coverage offline.
+
+All eight browser smoke checks passed. Android code 99 packages the
+same 34 runtime files in a 3,451,693-byte debug APK with the previous
+debug certificate. Ten tooling tests and three JVM tests passed. Lint
+reported zero errors and the two existing warnings. Physical installation,
+upgrades, TalkBack and Switch Access remain open.
+
+The level 100 phone pulse check and 19 rapid-input cases passed. Only
+the pulse scenario was rerun from the training suite after the copy
+change. The next playability check is manual targeting during fast
+combat on small screens with large text enabled.
