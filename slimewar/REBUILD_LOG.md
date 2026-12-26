@@ -5835,3 +5835,37 @@ APK signed with the previous debug certificate. Ten tooling tests and
 three JVM tests passed. Lint found zero errors and two existing warnings.
 Physical Android rotation, upgrade and assistive input remain open.
 Next check the prepaid ward preview on short screens during deployment.
+
+## 0.90.7 · Foundry ward targeting · 2026-12-26 UTC
+
+Continued from 0.90.6 at `20079d952eec6e3e38c81d6d77a8940ece812cf2`.
+Runtime commit `5d08f126f26c761fd86a6cbc7e9eaf952a94285c` shares
+the compact aiming layout with prepaid ward deployment. Stock, HP,
+blocked-tile reasons and instructions stay below the map. Rotation
+keeps the previous visible aim point in the camera at the current
+zoom. The existing Enter safeguard still reveals a hidden cursor
+before acting. No campaign rules or save fields changed.
+
+At 320 × 568 with large text the ward readout ended at pixel 617 and
+the floating instructions covered the screen from pixel 379. The new
+readout ends at pixel 544 in portrait and pixel 307 at 568 × 320.
+Chromium checked an occupied tile and rotated on a legal one. The
+single prepaid charge survived rotation and Enter placed one 500-HP
+ward at the cursor with zero coins available. Planned confirmation
+rechecked Flood. Blocked, replaced and canceled drafts preserved stock.
+The four existing small-screen pulse checks passed.
+
+All 100 standard breach wins matched 0.90.6 results and checkpoint
+hashes. Validation passed 656 Node tests and eight Python launcher tests.
+The browser ZIP grew 249 bytes to 168,788 bytes. Android build 102
+packages the same 34 files in a 3,452,681-byte debug APK signed with
+the previous certificate. Ten tooling tests and three JVM tests passed.
+Lint reported no errors and the same two warnings.
+
+The extracted ZIP launched at the default local address. Chromium
+upgraded cache 105 to 106 and restored both automatic and manual saves
+offline with unchanged Flood coverage. Eight general and 19 rapid-input
+checks passed alongside six focused expansion cases, a ward planning
+case and the touch construction tutorial. Physical Android installation,
+upgrades and assistive controls remain open. Next check ward preview
+visibility after pausing and resuming with a staged tile on a small phone.

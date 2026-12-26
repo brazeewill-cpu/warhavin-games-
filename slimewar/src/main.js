@@ -139,6 +139,8 @@ if(Number.isSafeInteger(state.checkpointAt)&&state.checkpointAt<Number.MAX_SAFE_
 const writeText=(selector,text)=>{const node=$(selector);if(node.textContent!==String(text))node.textContent=String(text);};
 function notify(message){uiCounters.notices++;pendingNotice=String(message);if(faulted)flushFeedback(performance.now());}
 const pulseAimNotice='Aim at a Flood patch. Hold on touch to preview, then release to cast. Press Enter to cast at the cursor.';
+const wardAimNotice='Aim at clear ground. Hold on touch to preview, then release to deploy. Press Enter to deploy at the cursor.';
+const wardPlanNotice='Choose a tile to stage a prepaid ward, then confirm the deployment.';
 const advanceNotice='The Flood is advancing.';
 function dismissNotice(message){
   if(message===undefined||pendingNotice===message)pendingNotice=null;
@@ -155,7 +157,7 @@ function flushFeedback(now){
     pendingNotice=null;uiCounters.noticeFlushes++;
     writeText('#notification',message);
     // Manual aiming already shows the instructions beside the map.
-    notice.classList.toggle('pulse-instructions',message===pulseAimNotice);
+    notice.classList.toggle('aim-instructions',message===pulseAimNotice||message===wardAimNotice||message===wardPlanNotice);
     notice.classList.add('visible');
     clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>notice.classList.remove('visible'),4000);
@@ -677,8 +679,7 @@ canvas.addEventListener('keydown',event=>{
     // Zooming or panning can leave the keyboard cursor outside the map view.
     // Reveal it first. A separate key press is required to act on that tile.
     const tile=view.hover||state.core,camera=view.camera;
-    const center=worldToScreen(camera,{x:tile.x+.5,y:tile.y+.5});
-    if(camera.zoom<8||center.x<0||center.y<0||center.x>=camera.viewportWidth||center.y>=camera.viewportHeight){
+    if(camera.zoom<8||!targetInView({x:tile.x+.5,y:tile.y+.5})){
       focusTile(tile.x,tile.y);return;
     }
     if(!view.pan)activate(tile.x,tile.y);
@@ -842,8 +843,8 @@ bindIntent('#deploy-button',()=>{
   const tower=chosen();
   if(tower?.type!=='foundry'||tower.hp<=0||!(tower.charges>0)||!allowsTower('foundry'))return;
   cancelTrainingFocus();clearSelection();view.inspect=false;view.pan=false;deployTower=tower.id;
-  setCursor(view.hover||tower);cameraUI();update();focusBattlefield();
-  notify(settings.planBuild?'Choose a tile to stage a prepaid ward, then confirm the deployment.':'Aim at clear ground. Hold on touch to preview, then release to deploy. Press Enter to deploy at the cursor.');
+  setCursor(view.hover||tower);cameraUI();update();refreshWardPreview();focusBattlefield();
+  notify(settings.planBuild?wardPlanNotice:wardAimNotice);
 },()=>[deployTower,chosen()?.charges]);
 $('#terrain-select').addEventListener('click',()=>{if(paused||defensesPanel.hidden)return;view.inspect=false;cancelViewInput();editTower=editTower?null:selectedTower;selectionPoints.clear();selectionDirty=false;selectionPage=0;view.selectedTiles=[];pending=null;deployTower=null;view.showHeights=true;view.pan=false;cameraUI();update();});$('#terrain-delta').addEventListener('input',event=>{if(defensesPanel.hidden)return;view.delta=Number(event.target.value);pending=null;update();});$('#terrain-clear').addEventListener('click',()=>{if(defensesPanel.hidden)return;selectionPoints.clear();selectionDirty=false;view.selectedTiles=[];pending=null;update();});$('#terrain-cancel').addEventListener('click',()=>{if(defensesPanel.hidden)return;pending=null;update();});
 bindIntent('#terrain-review',()=>{
@@ -915,14 +916,24 @@ window.addEventListener('slimewar:native-back',()=>{
 });
 window.addEventListener('pagehide',suspendForLifecycle);
 window.addEventListener('beforeunload',suspendForLifecycle);
+function targetInView(point){
+  const camera=view.camera,screen=worldToScreen(camera,point);
+  return screen.x>=0&&screen.y>=0&&screen.x<camera.viewportWidth&&screen.y<camera.viewportHeight;
+}
 window.addEventListener('resize',()=>{
+  const aiming=(pulseMode==='manual'&&canAimPulse())||canAimWard();
+  const tile=aiming&&(currentWardPlan()||view.hover);
+  const point=tile&&{x:tile.x+.5,y:tile.y+.5};
+  const visibleTarget=point&&targetInView(point);
   resizeBattlefield();
-  if(pulseMode!=='manual'||!canAimPulse())return;
+  if(!aiming)return;
   // Touch release after a rotation can leave focus on the document body.
   // Use the last rendered viewport to avoid scrolling away from Orders.
   const center=canvasBounds&&canvasBounds.top+canvasBounds.height/2;
   const mapWasVisible=center>0&&center<boundsViewportHeight;
   if(mapWasVisible&&(document.activeElement===canvas||document.activeElement===document.body)){
+    // Keep a previously visible target on the map without changing the zoom.
+    if(visibleTarget&&!targetInView(point))focusCamera(view.camera,point.x,point.y,view.camera.zoom);
     canvas.scrollIntoView({block:'center',behavior:'instant'});
   }
 });
@@ -953,6 +964,11 @@ function formatAmount(value,digits=0){return Math.abs(value)>=1e12?value.toExpon
 function formatResourceBank(value){return Number.isFinite(value)?formatAmount(game.getWholeResources(value)):'Unavailable';}
 function canAimPulse(){return pulseMode&&!defensesPanel.hidden&&!paused&&!faulted&&!$('#menu').open&&!scoutPreview&&!view.pan&&!view.inspect
   &&state.phase==='wave'&&game.getPulseCooldown(state)===0;}
+function setAimLayout(name,active){
+  if(document.body.classList.contains(name)===active)return;
+  document.body.classList.toggle(name,active);
+  geometryDirty=true;
+}
 function refreshPulsePreview(){
   const aiming=canAimPulse(),status=pulsePreviewStatus;
   if(!aiming&&status.hidden&&!pulsePreviewKey.length)return;
@@ -965,10 +981,7 @@ function refreshPulsePreview(){
   }else if(pulsePreviewKey.length){pulsePreviewKey=[];view.pulsePreview=null;}
   if(status.hidden===aiming)status.hidden=!aiming;
   const manual=aiming&&pulseMode==='manual';
-  if(document.body.classList.contains('manual-pulse')!==manual){
-    document.body.classList.toggle('manual-pulse',manual);
-    geometryDirty=true;
-  }
+  setAimLayout('manual-pulse',manual);
   const description=canvas.getAttribute('aria-describedby');
   if(aiming&&description!==status.id)canvas.setAttribute('aria-describedby',status.id);
   else if(!aiming&&description===status.id)canvas.removeAttribute('aria-describedby');
@@ -991,7 +1004,7 @@ function currentWardPlan(){
     &&wardDeploymentOpen()?buildPlan:null;
 }
 function refreshWardPreview(){
-  const proposal=currentWardPlan(),showing=!!proposal||canAimWard(),status=wardPreviewStatus;
+  const proposal=currentWardPlan(),aiming=canAimWard(),showing=!!proposal||aiming,status=wardPreviewStatus;
   if(!showing&&status.hidden&&!wardPreviewKey.length)return false;
   let stagedQuoteChanged=false;
   const point=proposal||(showing?view.hover:null);
@@ -1008,6 +1021,7 @@ function refreshWardPreview(){
     }
   }else if(wardPreviewKey.length){wardPreviewKey=[];view.wardPreview=null;}
   if(status.hidden===showing)status.hidden=!showing;
+  setAimLayout('aiming-ward',aiming);
   const description=canvas.getAttribute('aria-describedby');
   if(showing&&!scoutPreview&&description!==status.id)canvas.setAttribute('aria-describedby',status.id);
   else if(!showing&&description===status.id)canvas.removeAttribute('aria-describedby');
@@ -1022,7 +1036,8 @@ function refreshWardPreview(){
   }
   const stock=charges===null?'':` ${charges} stored ${charges===1?'charge':'charges'}.`;
   const details=preview?` Column ${preview.x+1}, row ${preview.y+1}. ${preview.maxHp} HP.${stock} ${preview.ok?'Ready to deploy.':preview.reason}`:' Aim at a tile to see if it can hold a ward.';
-  writeText('#ward-preview-status',`Prepaid ward preview.${details}`);
+  const hint=settings.planBuild?' Stage a tile, then confirm in Orders.':' Hold to preview. Release or press Enter to deploy.';
+  writeText('#ward-preview-status',`Prepaid ward preview.${details}${hint}`);
   return false;
 }
 function renderTargetPreview(id){

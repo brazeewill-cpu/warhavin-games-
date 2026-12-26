@@ -1,0 +1,18 @@
+{
+  "version": "0.90.7",
+  "versionCode": 102,
+  "cacheGeneration": 106,
+  "runtimeBytes": 538784,
+  "integritySha256": "b2e9c5e7abf91ee2cb4b6f0d0cdd76bbdf56aefe3970d315ad8eb5c5d455eb23",
+  "summary": "Show ward deployment guidance below the map and keep visible ward and manual pulse targets on screen across rotation.",
+  "verification": "A large-text Chromium test checks a blocked ward preview in portrait, rotates on a clear tile and uses one prepaid charge to place a 500-HP ward.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 102 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "campaign-rush-pacing": "Measure human play and other aggressive opening strategies across chapters and seeds. Version 0.90.1 extends the default breach on all 25 late assaults and preserves the sampled defense-first approach."
+  },
+  "resolved": {}
+}

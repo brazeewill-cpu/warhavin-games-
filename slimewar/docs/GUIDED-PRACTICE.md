@@ -67,7 +67,8 @@ The summary and recommendation use the five core goals.
 | Review and apply a terrain edit | Build Terrain works for 180 points. Choose **Select tiles**, select one tile, set +10, and review. Confirm when the reserve covers the 30-point example. The lesson recognizes a committed edit on a living Terrain works. |
 
 Focus can find a nearby building site or open a living defense’s controls.
-The ward preview shows current stock and explains blocked tiles. On touch,
+The ward preview shows current stock and explains blocked tiles. Rotating
+the phone keeps a visible target in view without using a charge. On touch,
 hold on a tile to inspect it before releasing. Choose **Deploy charge** again
 to stop aiming.
 With planning enabled, **Cancel preview** discards the staged tile and keeps

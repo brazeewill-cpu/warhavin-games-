@@ -1815,23 +1815,66 @@ async function run() {
       assertNear,assertOrdinaryPause,checkpointContents,
     });
 
-    await scenario('planned ward confirmation rechecks live Flood and clears transient drafts',async page=>{
-      const foundry={x:5,y:3},clearTile={x:3,y:2},floodedTile={x:9,y:2};
+    async function seedPrepaidFoundry(page,foundry,settings){
       await page.goto(origin+'/fixture-seed.html',{waitUntil:'networkidle'});
-      const backend=await page.evaluate(async foundry=>{
+      const backend=await page.evaluate(async({foundry,settings})=>{
         const game=await import('./src/engine.js'),state=game.createLevel(1,'campaign',4);
         state.coins=230;
         const built=game.placeTower(state,'foundry',foundry.x,foundry.y);
         if(!built.ok||!game.craftBarrierCharge(state,built.tower.id).ok)throw Error('Could not prepare the prepaid Foundry.');
         const store=await(await import('./src/storage.js')).openSaveStore();
         try{
-          await store.writeSettings({quality:360,audio:false,announcements:false,planBuild:true});
+          await store.writeSettings({quality:360,audio:false,announcements:false,...settings});
           await store.saveAuto(state);
           return store.backend;
         }finally{await store.close();}
-      },foundry);
+      },{foundry,settings});
       assert.equal(backend,'indexedDB');
       await page.goto(origin+'/',{waitUntil:'networkidle'});await frame(page);await idle(page);
+    }
+
+    await scenario('phone ward preview survives rotation and spends one charge on Enter',async page=>{
+      const foundry={x:5,y:3};
+      await seedPrepaidFoundry(page,foundry,{planBuild:false,largeText:true});
+      await page.locator('#resume-button').tap();await frame(page);
+      await selectAt(page,foundry.x,foundry.y);
+      const deploy=page.locator('#deploy-button'),status=page.locator('#ward-preview-status');
+      await deploy.tap();await frame(page);
+      async function checkLayout(eligible){
+        assert.equal(await status.getAttribute('data-eligible'),String(eligible));
+        const layout=await page.evaluate(()=>{
+          const bounds=id=>document.querySelector(id).getBoundingClientRect();
+          const map=bounds('#battlefield'),caption=bounds('#ward-preview-status'),notice=document.querySelector('#notification');
+          return {bar:bounds('.battle-bar').bottom,top:map.top,mapBottom:map.bottom,captionTop:caption.top,
+            bottom:caption.bottom,limit:getComputedStyle(notice).opacity==='0'?innerHeight:bounds('#notification').top};
+        });
+        assert.ok(layout.top>=layout.bar-1&&layout.mapBottom<=layout.captionTop&&layout.bottom<=layout.limit+1,JSON.stringify(layout));
+        assert.match(await status.textContent(),/500 HP.*1 stored charge/);
+        return layout;
+      }
+      const portrait=await checkLayout(false);
+      for(const key of ['ArrowLeft','ArrowLeft','ArrowUp'])await page.keyboard.press(key);
+      await frame(page);
+      assert.deepEqual((await stats(page)).cursor,{x:3,y:2});
+      await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
+      await page.setViewportSize({width:568,height:320});
+      await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
+      const landscape=await checkLayout(true);
+      assert.equal(await page.evaluate(async()=>(await import('./src/main.js')).getViewStats().wardPreviewVisible),1);
+      assert.deepEqual((await stats(page)).cursor,{x:3,y:2});
+      assert.equal((await saved(page)).towers[0].charges,1);
+      await page.keyboard.press('Enter');await frame(page);await idle(page);
+      const after=await saved(page);
+      assert.equal(after.towers[0].charges,0);
+      assert.equal(after.coins,0);
+      assert.deepEqual(after.towers.filter(t=>t.type==='ward').map(({x,y,hp})=>({x,y,hp})),[{x:3,y:2,hp:500}]);
+      assert.equal(await status.isVisible(),false);
+      return {portrait,landscape};
+    },{viewport:{width:320,height:568},touch:true,controlledClock:true});
+
+    await scenario('planned ward confirmation rechecks live Flood and clears transient drafts',async page=>{
+      const foundry={x:5,y:3},clearTile={x:3,y:2},floodedTile={x:9,y:2};
+      await seedPrepaidFoundry(page,foundry,{planBuild:true});
       await assertOrdinaryPause(page);
       const confirm=page.locator('#build-plan-confirm'),status=page.locator('#build-plan-status');
       const cancel=page.locator('#build-plan-cancel'),deploy=page.locator('#deploy-button');
