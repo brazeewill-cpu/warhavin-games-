@@ -5804,3 +5804,34 @@ JVM tests passed. Lint reported no errors and the same two warnings.
 All 19 rapid-input scenarios passed.
 Physical Android installation, upgrade and assistive input remain open.
 Next check rotation while aiming and canceling targeting on a phone.
+
+## 0.90.6 · Pulse targeting across rotation · 2026-12-26 UTC
+
+Continued from 0.90.5 at `a7dcdeca6cd9b54591dc5d0273151d2ba4e3d39b`.
+Runtime commit `5f93e58892f906cd8ac0efd33c5ea91e1f8e750a` restores
+the visible manual pulse map on resize. Touch release can leave focus
+on the document body, so the check also uses the previous map bounds
+and viewport height. Orders retains focus and its scroll position is
+left to the browser. The existing resize handler cancels stale input.
+
+At 568 × 320 with large text the map used to start at pixel 8 behind
+a 148-pixel battle bar. The level 100 Chromium regression now measures
+a start at pixel 149 with the caption ending at pixel 307. Rotation
+back to portrait keeps the caption visible. The held touch never casts
+and cancellation from Orders leaves the saved cooldown at zero.
+
+The three fixed viewport checks, level 100 touch scouting and pause
+announcement checks also passed. The standard breach playthrough won
+all 100 missions with identical results and checkpoint hashes to 0.90.5.
+
+Validation passed 656 Node tests, eight launcher tests, eight browser
+smoke cases, 19 rapid-input cases and the focused tutorial pulse practice. The extracted
+168,539-byte ZIP passed integrity checks and launched at the default
+local address. Chromium upgraded cache 104 to 105 and restored automatic
+and manual saves offline with matching Flood coverage.
+
+Android build 101 packages the same 34 files in a 3,452,381-byte debug
+APK signed with the previous debug certificate. Ten tooling tests and
+three JVM tests passed. Lint found zero errors and two existing warnings.
+Physical Android rotation, upgrade and assistive input remain open.
+Next check the prepaid ward preview on short screens during deployment.

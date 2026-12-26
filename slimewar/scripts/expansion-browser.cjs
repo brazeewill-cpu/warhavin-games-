@@ -752,6 +752,50 @@ async function run() {
       },{viewport,touch:true,controlledClock:true});
     }
 
+    await scenario('rotating during a held pulse keeps the map visible without casting',async(page,context)=>{
+      await seedBriefing(page,{level:100,largeText:true});
+      await startScoutingWave(page);
+      const pulse=page.locator('#pulse-button'),canvas=page.locator('#battlefield');
+      await pulse.tap();await frame(page);
+      const rect=await canvas.boundingBox(),touch=await context.newCDPSession(page);
+      const layouts=[];
+      async function rotate(width,height,onMap=true){
+        await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
+        await page.setViewportSize({width,height});
+        await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
+        if(!onMap){
+          assert.equal(await page.evaluate(()=>document.activeElement.id),'defenses-tab');
+          assert.ok(await page.locator('#commands').evaluate(node=>node.getBoundingClientRect().top<innerHeight));
+          return;
+        }
+        const layout=await page.evaluate(()=>{
+          const bounds=id=>document.querySelector(id).getBoundingClientRect();
+          return {focus:document.activeElement.tagName+document.activeElement.id,bar:bounds('.battle-bar').bottom,top:bounds('#battlefield').top,
+            bottom:bounds('#pulse-preview-status').bottom,height:innerHeight};
+        });
+        assert.ok(layout.top>=layout.bar-1&&layout.bottom<=height+1,JSON.stringify(layout));
+        layouts.push(layout);
+      }
+      try{
+        await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2}]});
+        await frame(page);
+        const target=(await stats(page)).cursor;
+        await rotate(568,320);
+        await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        await frame(page);
+        assert.deepEqual((await stats(page)).cursor,target);
+        assert.equal(await pulse.getAttribute('aria-pressed'),'true');
+        await rotate(320,568);
+      }finally{await touch.detach();}
+      await page.locator('#view-orders').tap();await frame(page);
+      await rotate(568,320,false);
+      await pulse.tap();await frame(page);await idle(page);
+      assert.equal(await pulse.getAttribute('aria-pressed'),'false');
+      assert.equal(await page.locator('#pulse-preview-status').isVisible(),false);
+      assert.equal((await saved(page)).purgeCooldown,0);
+      return {layouts};
+    },{viewport:{width:320,height:568},touch:true,controlledClock:true});
+
     await scenario('level 100 phone pulse scouting only focuses before explicit clearing and cooldown',async page=>{
       await seedBriefing(page,{level:100,seed:73491,largeText:true});await startScoutingWave(page);
       assert.equal(await page.locator('body').evaluate(body=>body.classList.contains('large-text')),true);

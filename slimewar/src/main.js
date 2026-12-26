@@ -607,11 +607,12 @@ function showOverview(){
   setScoutPreview();cancelViewInput();cameraRevision++;stopFollow();resetCamera(view.camera);cameraUI();
 }
 function togglePan(){setScoutPreview();setRallyMapPicker();view.inspect=false;cancelViewInput();view.pan=!view.pan;cameraUI();}
+let boundsViewportHeight=0;
 function refreshBounds(){
   const next=canvas.getBoundingClientRect();
   if(!canvasBounds||['width','height'].some(key=>Math.abs(canvasBounds[key]-next[key])>.1))invalidateScene();
   if(canvasBounds&&['left','top','width','height'].some(key=>Math.abs(canvasBounds[key]-next[key])>.1)){layoutEpoch++;cancelViewInput();}
-  canvasBounds=next;geometryDirty=false;
+  canvasBounds=next;boundsViewportHeight=window.innerHeight;geometryDirty=false;
 }
 function pointerPosition(event){const bounds=canvasBounds||(canvasBounds=canvas.getBoundingClientRect());return{x:event.clientX-bounds.left,y:event.clientY-bounds.top};}
 function inputToken(){return`${runEpoch}|${layoutEpoch}|${cameraRevision}|${paused}|${faulted}|${view.pan}|${selectedType}|${selectedTower}|${editTower}|${deployTower}|${pulseMode}|${settings.planBuild}|${buildPlanVersion}|${rallyMapRevision}`;}
@@ -914,7 +915,17 @@ window.addEventListener('slimewar:native-back',()=>{
 });
 window.addEventListener('pagehide',suspendForLifecycle);
 window.addEventListener('beforeunload',suspendForLifecycle);
-window.addEventListener('resize',resizeBattlefield);
+window.addEventListener('resize',()=>{
+  resizeBattlefield();
+  if(pulseMode!=='manual'||!canAimPulse())return;
+  // Touch release after a rotation can leave focus on the document body.
+  // Use the last rendered viewport to avoid scrolling away from Orders.
+  const center=canvasBounds&&canvasBounds.top+canvasBounds.height/2;
+  const mapWasVisible=center>0&&center<boundsViewportHeight;
+  if(mapWasVisible&&(document.activeElement===canvas||document.activeElement===document.body)){
+    canvas.scrollIntoView({block:'center',behavior:'instant'});
+  }
+});
 
 function invalidateScene(){renderGate.invalidate();}
 function markWorldChanged(){flagStatus=null;worldRevision=(worldRevision+1)%Number.MAX_SAFE_INTEGER;invalidateScene();}
