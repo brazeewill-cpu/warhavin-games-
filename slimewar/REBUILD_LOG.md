@@ -5937,3 +5937,38 @@ checks, five focused expansion scenarios, two planning cases and the
 touch construction tutorial. Next check the small-screen scouting
 layout itself when the player focuses a nearby alternative to a blocked
 ward, especially visibility of the map and Resume before scrolling.
+
+## 0.90.10 · Nearby placement scouting · 2026-12-27 UTC
+
+Continued from 0.90.9 at `b86d1a5bddbd026436557a8f43cc8023cf350022`.
+Runtime commit `a168236c9da3b4c66a66d259181cd2cd1eba5dcd` fits the
+paused placement map around the wrapped instructions and Resume button.
+On rotation, the map tracks the suggested site when it differs from
+the blocked draft. The original proposal and stock remain unchanged.
+
+At 320 × 568 with large text, Resume previously ended at pixel 637.
+The first layout fix left the marker hidden after rotation. The tests
+now check the rendered marker and hit-test Resume before scrolling, in
+both orientations and after rotating back. The same checks cover the
+staged tile before resuming and deploying one ward.
+
+The revised button ends at pixel 555 in portrait and 291 in landscape.
+The landscape map is about 57 CSS pixels high in this large-text case
+to leave room for guidance and a 48-pixel Resume button. This compact
+layout applies only while scouting placement, when building is paused.
+
+The standard breach audit won all 100 missions with identical results
+and checkpoint hashes to 0.90.9. Validation passed 656 Node tests and
+eight launcher tests. The extracted 169,405-byte ZIP launched at the
+default address. Chromium upgraded cache 108 to 109 and recovered
+automatic and manual saves offline with unchanged Flood coverage.
+
+Android code 105 bundles the same 34 runtime files in a 3,453,445-byte
+debug APK with the previous signing certificate. Ten tooling tests
+and three JVM tests passed. Lint found no errors and the two existing
+warnings. Physical Android installation and assistive input remain open.
+
+All 35 Chromium cases passed, comprising eight smoke checks, 19 input
+cases, five focused expansion tests, two planning tests and the touch
+construction tutorial. Next check other paused scouting views on short
+screens, starting with the capture flag and guided pulse.

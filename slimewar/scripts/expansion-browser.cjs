@@ -1881,6 +1881,44 @@ async function run() {
         await page.locator('#battlefield').focus();await page.keyboard.press('Escape');await frame(page);
         await selectAt(page,foundry.x,foundry.y);
         await page.locator('#deploy-button').tap();await frame(page);
+        const opposite={width:viewport.height,height:viewport.width};
+        async function resize(size){
+          await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
+          await page.setViewportSize(size);
+          await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
+        }
+        async function checkScout(marker){
+          // Measure before a Playwright action scrolls Resume into view.
+          const layout=await page.evaluate(async marker=>{
+            const bounds=id=>document.querySelector(id).getBoundingClientRect();
+            const map=bounds('#battlefield'),resume=bounds('#resume-button');
+            return {bar:bounds('.battle-bar').bottom,top:map.top,mapBottom:map.bottom,
+              targetTop:bounds('#scout-target').top,guidanceBottom:bounds('#scout-guidance').bottom,
+              resumeTop:resume.top,resumeBottom:resume.bottom,height:innerHeight,
+              reachable:document.elementFromPoint(resume.x+resume.width/2,resume.y+resume.height/2)?.id==='resume-button',
+              marker:(await import('./src/main.js')).getViewStats()[marker]};
+          },marker);
+          assert.ok(layout.top>=layout.bar-1&&layout.mapBottom-layout.top>=56&&layout.targetTop>=layout.mapBottom
+            &&layout.guidanceBottom<=layout.height&&layout.resumeTop>=layout.mapBottom&&layout.resumeBottom<=layout.height
+            &&layout.reachable&&layout.marker===1,JSON.stringify(layout));
+          return layout;
+        }
+        await page.keyboard.press('Enter');await frame(page);
+        await page.locator('#pause-button').tap();await frame(page);
+        await page.locator('#focus-build-site').tap();await frame(page);
+        const nearby=await checkScout('suggestedBuildSiteVisible');
+        const suggestion=(await stats(page)).cursor;
+        await resize(opposite);
+        const rotatedNearby=await checkScout('suggestedBuildSiteVisible');
+        await resize(viewport);
+        await checkScout('suggestedBuildSiteVisible');
+        assert.deepEqual((await stats(page)).cursor,suggestion);
+        assert.deepEqual((await stats(page)).planning.proposal,{type:'ward',...foundry});
+        assert.equal(await page.locator('#build-plan-suggestion').isDisabled(),true);
+        await resume.tap();await frame(page);
+        await page.locator('#build-plan-cancel').tap();await frame(page);
+        await jump(page,foundry.x,foundry.y);await page.locator('#battlefield').focus();
+        await page.locator('#view-map').tap();await frame(page);
         for(const key of ['ArrowLeft','ArrowLeft','ArrowUp','Enter'])await page.keyboard.press(key);
         await frame(page);
         const proposal={type:'ward',x:3,y:2};
@@ -1909,14 +1947,13 @@ async function run() {
         await resume.tap();await frame(page);await idle(page);
         const resumed=await checkDraft(false);
         await page.locator('#pause-button').tap();await frame(page);
-        await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
-        await page.setViewportSize({width:viewport.height,height:viewport.width});
-        await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
+        await resize(opposite);
         const rotated=await checkDraft(true);
         await page.locator('#focus-build-draft').tap();await frame(page);
         assert.equal(await page.locator('#pause-overlay.scout-preview').isVisible(),true);
         assert.equal(await confirm.isDisabled(),true);
         assert.deepEqual((await stats(page)).cursor,{x:3,y:2});
+        const scout=await checkScout('wardPreviewVisible');
         await resume.tap();await frame(page);await idle(page);
         const returned=await checkDraft(false);
         assert.equal(await page.evaluate(async()=>(await import('./src/main.js')).getViewStats().wardPreviewVisible),1);
@@ -1925,7 +1962,7 @@ async function run() {
         const after=await saved(page);
         assert.equal(after.towers[0].charges,0);
         assert.deepEqual(after.towers.filter(t=>t.type==='ward').map(({x,y,hp})=>({x,y,hp})),[{x:3,y:2,hp:500}]);
-        return {staged,paused,resumed,rotated,returned};
+        return {nearby,rotatedNearby,staged,paused,resumed,rotated,scout,returned};
       },{viewport,touch:true,controlledClock:true});
     }
 

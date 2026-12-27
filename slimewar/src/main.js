@@ -491,6 +491,10 @@ function setScoutPreview(target=null){
   cancelViewInput();
   scoutPreview=target;
   $('#pause-overlay').classList.toggle('scout-preview',!!target);
+  const placement=isBuildPreviewFocus(target?.type);
+  canvas.closest('.battlefield-frame').classList.toggle('placement-scout',placement);
+  if(placement)setAimLayout('aiming-ward',false);
+  geometryDirty=true;
   $('#scout-target').hidden=$('#scout-guidance').hidden=!target;
   if(target){
     const {type,x,y}=target;
@@ -929,8 +933,10 @@ function targetInView(point){
 }
 window.addEventListener('resize',()=>{
   const proposal=currentWardPlan(),reviewing=reviewingWard(proposal);
-  const aiming=reviewing||(pulseMode==='manual'&&canAimPulse())||canAimWard();
-  const tile=aiming&&(proposal||view.hover);
+  const scouting=paused&&isBuildPreviewFocus(scoutPreview?.type);
+  const aiming=scouting||reviewing||(pulseMode==='manual'&&canAimPulse())||canAimWard();
+  // A suggested site may be a different tile from the blocked draft.
+  const tile=scouting?scoutPreview:aiming&&(proposal||view.hover);
   const point=tile&&{x:tile.x+.5,y:tile.y+.5};
   const visibleTarget=point&&targetInView(point);
   resizeBattlefield();
@@ -940,11 +946,12 @@ window.addEventListener('resize',()=>{
   const center=canvasBounds&&canvasBounds.top+canvasBounds.height/2;
   const mapWasVisible=center>0&&center<boundsViewportHeight;
   const active=document.activeElement;
-  const pauseControl=reviewing&&(active===$('#pause-button')||active===$('#resume-button'));
+  const pauseControl=(reviewing||scouting)&&(active===$('#pause-button')||active===$('#resume-button'));
   if(mapWasVisible&&(active===canvas||active===document.body||pauseControl)){
     // Keep a previously visible target on the map without changing the zoom.
     if(visibleTarget&&!targetInView(point))focusCamera(view.camera,point.x,point.y,view.camera.zoom);
-    canvas.scrollIntoView({block:'center',behavior:'instant'});
+    const surface=scouting?canvas.closest('.battlefield-frame'):canvas;
+    surface.scrollIntoView({block:'center',behavior:'instant'});
   }
 });
 

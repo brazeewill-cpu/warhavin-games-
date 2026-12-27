@@ -211,3 +211,19 @@ body:is(.manual-pulse,.aiming-ward) #notification.aim-instructions{opacity:0}
   }
   body.aiming-ward #pause-overlay #resume-button{flex:none}
 }
+
+/* Let wrapped placement guidance take the space it needs before sizing the map. */
+.battlefield-frame.placement-scout{
+  display:flex;flex-direction:column;
+  max-height:calc(100svh - var(--battle-bar) - 22px);
+}
+.placement-scout .map-wrap{min-height:56px}
+.placement-scout #pause-overlay{flex:none}
+@media(max-height:430px){
+  .placement-scout #pause-overlay.scout-preview{padding:4px 8px}
+  .placement-scout #pause-overlay.scout-preview>div{gap:6px}
+  .placement-scout #pause-overlay.scout-preview h2{display:inline;font-size:1em;margin:0 .4em 0 0}
+  .placement-scout #scout-target{display:inline}
+  .placement-scout :is(h2,#scout-target,#scout-guidance){line-height:1.1}
+  .placement-scout #scout-guidance{margin:0}
+}
