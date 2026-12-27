@@ -6002,3 +6002,35 @@ installation, rotation and assistive input remain unverified.
 All 58 Chromium scenarios passed across inspection (24), input (19),
 smoke (8) and focused expansion checks (7). Next check paused attack
 target and Barracks rally previews on short screens with large text.
+
+## 0.90.12 · Paused tower orders · 2026-12-27 UTC
+
+Started from 608dc0f0f72f50363caeef6c6ebbe9381d88b9c4 on the verified
+0.90.11 review line. Runtime and regression tests 8ed38e04ea7eea10a139d802f650c717d2ff4fa2,
+build metadata 4c8583ca36eae408847b2ff94b1a582d7db0d57d.
+
+On a 320 × 568 phone with large text, both attack and Barracks rally
+previews put the bottom of Resume at pixel 637. Sharing the compact
+layout brought it up to pixel 555 but pushed a top-row attack marker
+off the map. Recalculate the camera bounds after the caption is laid
+out, then focus the actual scout tile. All paused scouts now use the
+same sizing and rotation handling. The two new touch cases check
+the marker and Resume before any automated scrolling, rotate to
+568 × 320, preserve the checkpoint and verify that only an explicit
+rally confirmation changes the destination.
+
+Validation passed 656 Node tests and eight launcher tests. Seed 73491
+won all 100 campaign levels with identical breach results to 0.90.11.
+The extracted 169,505-byte ZIP launched at the default URL. Chromium
+upgraded cache 110 to 111 and restored automatic and manual saves
+offline with unchanged Flood coverage.
+
+Android build 107 passed ten tooling tests and three JVM tests. The
+3,453,597-byte debug APK matched all 34 web files and the previous
+signing certificate. Lint retained the back navigation and WebView
+JavaScript warnings. Device installation and assistive input remain open.
+
+All 63 Chromium scenarios passed across inspection (24), input (19),
+smoke (8) and focused expansion checks (12). Next verify that changing
+the text size or guidance while paused keeps edge markers and Resume
+in view without pulling focus away from the player's current controls.

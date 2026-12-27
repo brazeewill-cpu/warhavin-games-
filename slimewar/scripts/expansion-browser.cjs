@@ -1872,6 +1872,69 @@ async function run() {
       return {portrait,landscape};
     },{viewport:{width:320,height:568},touch:true,controlledClock:true});
 
+    function phoneScout(page){
+      async function resize(size){
+        await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
+        await page.setViewportSize(size);
+        await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
+      }
+      async function checkScout(marker){
+        // Measure before a Playwright action scrolls Resume into view.
+        const layout=await page.evaluate(async marker=>{
+          const bounds=id=>document.querySelector(id).getBoundingClientRect();
+          const map=bounds('#battlefield'),resume=bounds('#resume-button');
+          return {bar:bounds('.battle-bar').bottom,top:map.top,mapBottom:map.bottom,
+            targetTop:bounds('#scout-target').top,guidanceBottom:bounds('#scout-guidance').bottom,
+            resumeTop:resume.top,resumeBottom:resume.bottom,height:innerHeight,
+            reachable:document.elementFromPoint(resume.x+resume.width/2,resume.y+resume.height/2)?.id==='resume-button',
+            marker:(await import('./src/main.js')).getViewStats()[marker]};
+        },marker);
+        assert.ok(layout.top>=layout.bar-1&&layout.mapBottom-layout.top>=56&&layout.targetTop>=layout.mapBottom
+          &&layout.guidanceBottom<=layout.height&&layout.resumeTop>=layout.mapBottom&&layout.resumeBottom<=layout.height
+          &&layout.reachable&&layout.marker===1,JSON.stringify(layout));
+        return layout;
+      }
+      return {resize,checkScout};
+    }
+
+    for(const [type,site,focus,marker] of [
+      ['bolt',{x:6,y:0},'#focus-target-preview','targetMarkerVisible'],
+      ['barracks',{x:5,y:3},'#focus-rally-preview','rallyPreviewVisible'],
+    ]){
+      await scenario(`paused tower orders survive rotation for ${type}`,async page=>{
+        const {resize,checkScout}=phoneScout(page);
+        await seedBriefing(page,{level:1,seed:4,coins:552,largeText:true});
+        const resume=page.locator('#resume-button');
+        await resume.tap();await frame(page);
+        await page.locator(`.tower-card[data-type="${type}"]`).tap();
+        await jump(page,site.x,site.y);await tapBattlefieldTile(page,site);await tapBattlefieldTile(page,site);
+        if(type==='barracks'){
+          await page.locator('#rally-column').fill('4');
+          await page.locator('#rally-row').fill('3');await frame(page);
+          assert.equal(await page.locator('#rally-set').isEnabled(),true);
+        }
+        await page.locator('#pause-button').tap();await frame(page);await idle(page);
+        const before=await saved(page);
+        await page.locator(focus).tap();await frame(page);
+        const point=(await stats(page)).cursor;
+        assert.deepEqual(point,type==='bolt'?{x:8,y:0}:{x:3,y:2});
+        const portrait=await checkScout(marker);
+        await resize({width:568,height:320});
+        const landscape=await checkScout(marker);
+        assert.deepEqual((await stats(page)).cursor,point);
+        assert.deepEqual(await saved(page),before);
+        await resume.tap();await frame(page);await idle(page);
+        assert.equal((await stats(page)).paused,false);
+        assert.equal((await stats(page)).selectedTower.type,type);
+        assert.deepEqual((await saved(page)).towers,before.towers);
+        if(type==='barracks'){
+          await page.locator('#rally-set').tap();await frame(page);await idle(page);
+          assert.deepEqual((await saved(page)).towers[0].rallyTarget,point);
+        }
+        return {portrait,landscape};
+      },{viewport:{width:320,height:568},touch:true,controlledClock:true});
+    }
+
     for(const viewport of [{width:320,height:568},{width:568,height:320}]){
       await scenario(`paused ward draft stays readable at ${viewport.width}x${viewport.height}`,async page=>{
         const foundry={x:5,y:3};
@@ -1882,27 +1945,7 @@ async function run() {
         await selectAt(page,foundry.x,foundry.y);
         await page.locator('#deploy-button').tap();await frame(page);
         const opposite={width:viewport.height,height:viewport.width};
-        async function resize(size){
-          await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
-          await page.setViewportSize(size);
-          await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
-        }
-        async function checkScout(marker){
-          // Measure before a Playwright action scrolls Resume into view.
-          const layout=await page.evaluate(async marker=>{
-            const bounds=id=>document.querySelector(id).getBoundingClientRect();
-            const map=bounds('#battlefield'),resume=bounds('#resume-button');
-            return {bar:bounds('.battle-bar').bottom,top:map.top,mapBottom:map.bottom,
-              targetTop:bounds('#scout-target').top,guidanceBottom:bounds('#scout-guidance').bottom,
-              resumeTop:resume.top,resumeBottom:resume.bottom,height:innerHeight,
-              reachable:document.elementFromPoint(resume.x+resume.width/2,resume.y+resume.height/2)?.id==='resume-button',
-              marker:(await import('./src/main.js')).getViewStats()[marker]};
-          },marker);
-          assert.ok(layout.top>=layout.bar-1&&layout.mapBottom-layout.top>=56&&layout.targetTop>=layout.mapBottom
-            &&layout.guidanceBottom<=layout.height&&layout.resumeTop>=layout.mapBottom&&layout.resumeBottom<=layout.height
-            &&layout.reachable&&layout.marker===1,JSON.stringify(layout));
-          return layout;
-        }
+        const {resize,checkScout}=phoneScout(page);
         await page.keyboard.press('Enter');await frame(page);
         await page.locator('#pause-button').tap();await frame(page);
         await page.locator('#focus-build-site').tap();await frame(page);

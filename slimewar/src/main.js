@@ -322,7 +322,6 @@ function pause(value=!paused){
   update();void checkpoint(true);
 }
 function isBuildPreviewFocus(type){return type==='nearby-build-site'||type==='staged-build-site';}
-function needsCompactScout(type){return isBuildPreviewFocus(type)||type==='capture-zone'||type==='flag-pulse';}
 function clearSupplyReview(){
   if(!supplyReviewDraft)return;
   supplyReviewDraft=null;
@@ -494,7 +493,7 @@ function setScoutPreview(target=null){
   scoutPreview=target;
   $('#pause-overlay').classList.toggle('scout-preview',!!target);
   const placement=isBuildPreviewFocus(target?.type);
-  canvas.closest('.battlefield-frame').classList.toggle('compact-scout',needsCompactScout(target?.type));
+  canvas.closest('.battlefield-frame').classList.toggle('compact-scout',!!target);
   if(placement)setAimLayout('aiming-ward',false);
   geometryDirty=true;
   $('#scout-target').hidden=$('#scout-guidance').hidden=!target;
@@ -524,8 +523,13 @@ function focusScoutTarget({x,y},type){
   focusBattlefield(canvas.closest('.battlefield-frame'));
   canvas.scrollIntoView({block:'nearest',behavior:'instant'});
   if(!scoutPreview||!paused)return;
+  // The caption can shrink the map after focusTile clamps an edge target.
+  const bounds=canvas.getBoundingClientRect();
+  if(!bounds.width||!bounds.height)return;
+  configureCamera(view.camera,state.width,state.height,bounds.width,bounds.height);
+  focusCamera(view.camera,x+.5,y+.5,view.camera.zoom);
   const resumeOverflow=Math.ceil($('#resume-button').getBoundingClientRect().bottom-window.innerHeight);
-  const mapClearance=canvas.getBoundingClientRect().top-$('.battle-bar').getBoundingClientRect().bottom;
+  const mapClearance=bounds.top-$('.battle-bar').getBoundingClientRect().bottom;
   // Use any extra gap above the map to reveal Resume without hiding the target.
   if(resumeOverflow>0&&resumeOverflow<=mapClearance)
     window.scrollBy({top:resumeOverflow,behavior:'instant'});
@@ -935,9 +939,9 @@ function targetInView(point){
 }
 window.addEventListener('resize',()=>{
   const proposal=currentWardPlan(),reviewing=reviewingWard(proposal);
-  const scouting=paused&&needsCompactScout(scoutPreview?.type);
+  const scouting=paused&&!!scoutPreview;
   const aiming=scouting||reviewing||canAimPulse()||canAimWard();
-  // A suggested site may be a different tile from the blocked draft.
+  // A scout can mark a different tile from the current draft or cursor.
   const tile=scouting?scoutPreview:aiming&&(pulseMode==='flag'?state.neutral:proposal||view.hover);
   const point=tile&&{x:tile.x+.5,y:tile.y+.5};
   const visibleTarget=point&&targetInView(point);
