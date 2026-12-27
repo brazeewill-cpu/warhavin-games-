@@ -203,3 +203,11 @@ body.aiming-ward #ward-preview-status{
   display:block;margin:4px 0 0;padding:4px 8px;line-height:1.2;
 }
 body:is(.manual-pulse,.aiming-ward) #notification.aim-instructions{opacity:0}
+
+/* On short phones keep Resume beside the pause text, clear of the ward caption. */
+@media(min-width:480px) and (max-height:430px){
+  body.aiming-ward #pause-overlay:not(.scout-preview)>div{
+    display:flex;align-items:center;gap:12px;
+  }
+  body.aiming-ward #pause-overlay #resume-button{flex:none}
+}

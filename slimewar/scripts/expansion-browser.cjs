@@ -1872,6 +1872,51 @@ async function run() {
       return {portrait,landscape};
     },{viewport:{width:320,height:568},touch:true,controlledClock:true});
 
+    for(const viewport of [{width:320,height:568},{width:568,height:320}]){
+      await scenario(`paused ward draft stays readable at ${viewport.width}x${viewport.height}`,async page=>{
+        const foundry={x:5,y:3};
+        await seedPrepaidFoundry(page,foundry,{planBuild:true,largeText:true});
+        const resume=page.locator('#resume-button'),confirm=page.locator('#build-plan-confirm');
+        await resume.tap();await frame(page);
+        await page.locator('#battlefield').focus();await page.keyboard.press('Escape');await frame(page);
+        await selectAt(page,foundry.x,foundry.y);
+        await page.locator('#deploy-button').tap();await frame(page);
+        for(const key of ['ArrowLeft','ArrowLeft','ArrowUp','Enter'])await page.keyboard.press(key);
+        await frame(page);
+        const proposal={type:'ward',x:3,y:2};
+        async function checkDraft(paused){
+          const current=await stats(page);
+          assert.equal(current.paused,paused);
+          assert.deepEqual(current.planning.proposal,proposal);
+          assert.equal(await confirm.isDisabled(),paused);
+          const layout=await page.evaluate(()=>{
+            const bounds=id=>document.querySelector(id).getBoundingClientRect();
+            const map=bounds('#battlefield'),caption=bounds('#ward-preview-status'),resume=bounds('#resume-button');
+            const notice=document.querySelector('#notification');
+            return {bar:bounds('.battle-bar').bottom,top:map.top,mapBottom:map.bottom,
+              resumeTop:resume.top,resumeBottom:resume.bottom,captionTop:caption.top,bottom:caption.bottom,
+              limit:getComputedStyle(notice).opacity==='0'?innerHeight:notice.getBoundingClientRect().top};
+          });
+          assert.ok(layout.top>=layout.bar-1&&layout.mapBottom<=layout.captionTop&&layout.bottom<=layout.limit+1,JSON.stringify(layout));
+          if(paused)assert.ok(layout.resumeTop>=layout.top-1&&layout.resumeBottom<=layout.mapBottom+1,JSON.stringify(layout));
+          assert.match(await page.locator('#ward-preview-status').textContent(),/Ward staged\. Column 4, row 3/);
+          return layout;
+        }
+        const staged=await checkDraft(false);
+        await page.locator('#pause-button').tap();await frame(page);
+        const paused=await checkDraft(true);
+        assert.equal(paused.mapBottom,staged.mapBottom,'pause keeps the map and caption in place');
+        await resume.tap();await frame(page);await idle(page);
+        const resumed=await checkDraft(false);
+        assert.equal((await saved(page)).towers[0].charges,1);
+        await confirm.tap();await frame(page);await idle(page);
+        const after=await saved(page);
+        assert.equal(after.towers[0].charges,0);
+        assert.deepEqual(after.towers.filter(t=>t.type==='ward').map(({x,y,hp})=>({x,y,hp})),[{x:3,y:2,hp:500}]);
+        return {staged,paused,resumed};
+      },{viewport,touch:true,controlledClock:true});
+    }
+
     await scenario('planned ward confirmation rechecks live Flood and clears transient drafts',async page=>{
       const foundry={x:5,y:3},clearTile={x:3,y:2},floodedTile={x:9,y:2};
       await seedPrepaidFoundry(page,foundry,{planBuild:true});

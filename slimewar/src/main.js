@@ -1021,7 +1021,10 @@ function refreshWardPreview(){
     }
   }else if(wardPreviewKey.length){wardPreviewKey=[];view.wardPreview=null;}
   if(status.hidden===showing)status.hidden=!showing;
-  setAimLayout('aiming-ward',aiming);
+  // A paused draft still needs space for its read-only status. The scout
+  // overlay provides its own layout when focusing a suggested or staged tile.
+  const reviewing=paused&&!!proposal&&!scoutPreview&&!defensesPanel.hidden&&!view.pan;
+  setAimLayout('aiming-ward',aiming||reviewing);
   const description=canvas.getAttribute('aria-describedby');
   if(showing&&!scoutPreview&&description!==status.id)canvas.setAttribute('aria-describedby',status.id);
   else if(!showing&&description===status.id)canvas.removeAttribute('aria-describedby');

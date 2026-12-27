@@ -5869,3 +5869,36 @@ checks passed alongside six focused expansion cases, a ward planning
 case and the touch construction tutorial. Physical Android installation,
 upgrades and assistive controls remain open. Next check ward preview
 visibility after pausing and resuming with a staged tile on a small phone.
+
+## 0.90.8 · Paused ward drafts · 2026-12-27 UTC
+
+Continued from 0.90.7 at `2ce348e8ecff09c0b884f42357f032a12e5eb96a`.
+Runtime commit `1d7d8d9f59c4876a04b0ef42dfc72d39fc494f8c` keeps
+the compact ward layout while reviewing an ordinary paused draft.
+The scouting overlay retains its own layout. On short landscape screens
+the Resume button sits beside the pause text.
+
+At 320 × 568 with large text, pausing used to reveal a temporary
+instruction covering the staged caption from pixel 442. The revised
+caption is fully visible through pixel 510. At 568 × 320 the initial
+layout fix left Resume overlapping the caption by 20 pixels. Its bottom
+now sits 24 pixels above the caption. Both Chromium regressions check
+stable map bounds, disabled confirmation during pause, retained stock
+on resume and exactly one 500-HP deployment after confirmation.
+The rotation and live Flood confirmation scenarios also passed.
+
+The standard breach audit won all 100 levels with the same results and
+checkpoint hashes as 0.90.7. Validation passed 656 Node tests and eight
+launcher tests. The extracted 168,956-byte ZIP passed integrity checks
+and launched at the default local address.
+
+Chromium upgraded cache 106 to 107 and restored automatic and manual
+saves offline with matching Flood coverage. Eight smoke and 19 rapid
+input checks passed alongside four focused expansion cases, two planning
+cases and the touch construction tutorial.
+
+Android code 103 bundles the same 34 game files in a 3,452,893-byte
+debug APK signed with the prior certificate. Ten tooling tests and three
+JVM tests passed. Lint reported zero errors and two existing warnings.
+Physical Android installation, upgrades and assistive controls remain
+open. Next check rotating a paused draft and returning from scout mode.

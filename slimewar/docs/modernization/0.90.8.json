@@ -1,0 +1,18 @@
+{
+  "version": "0.90.8",
+  "versionCode": 103,
+  "cacheGeneration": 107,
+  "runtimeBytes": 539339,
+  "integritySha256": "1e3a576fb59f2e231d8a4db331eec45d55215ade75d2977f23e7991b4edc2bd0",
+  "summary": "Keep a staged ward caption visible during pause. On short landscape screens Resume sits beside the pause text.",
+  "verification": "Large-text Chromium checks cover portrait and landscape pause, resume, disabled confirmation while paused and one prepaid deployment after resume.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 103 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "campaign-rush-pacing": "Measure human play and other aggressive opening strategies across chapters and seeds. Version 0.90.1 extends the default breach on all 25 late assaults and preserves the sampled defense-first approach."
+  },
+  "resolved": {}
+}
