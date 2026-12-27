@@ -1,3 +1,5 @@
+import { shotPosition, TILE_METRES } from './physics.js';
+import { createMiniatures } from './model-renderer.js';
 import { configureCamera, screenToWorld, worldToScreen } from './camera.js';
 import { sourceReturnSeconds } from './inspection.js';
 import { getFloodDepth } from './flood.js';
@@ -214,6 +216,7 @@ function validWardPreview(state, preview) {
 }
 
 export function createRenderer(canvas) {
+  const miniature = createMiniatures();
   const context = canvas.getContext('2d', { alpha: false });
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   let quality = 720, logicalWidth = 640, logicalHeight = 480;
@@ -533,6 +536,9 @@ export function createRenderer(canvas) {
     for (let y = visible.minY; y <= visible.maxY; y++) {
       rowTop[y - visible.minY] = worldToScreen(camera, { x: visible.minX, y }).y;
     }
+    // Keep accessible palettes and tactical elevation labels unobstructed.
+    const models = view.models && !view.showHeights && cell >= 16;
+    const naturalFlood = models && (!view.palette || view.palette === 'default');
     let visited = 0;
     for (let y = visible.minY; y <= visible.maxY; y++) for (let x = visible.minX; x <= visible.maxX; x++) {
       const tile = state.tiles[y * state.width + x]; visited++;
@@ -541,8 +547,12 @@ export function createRenderer(canvas) {
       context.fillStyle = tile.terrain === 'water' ? terrain.detailWater : tile.terrain === 'rock' ? terrain.detailRock : terrain.detailGrass[variant];
       context.fillRect(left, top, cell + .3, cell + .3);
       context.strokeStyle = '#264d3c15'; context.lineWidth = 1; context.strokeRect(left + .5, top + .5, cell - 1, cell - 1);
-      if (tile.terrain === 'water' && cell >= 16) line(context, [[left + cell * .2, top + cell * .5], [left + cell * .65, top + cell * .5]], '#d1ebdf', 1.5);
-      if (tile.terrain === 'rock' && cell >= 16) {
+      const decoration = (x * 179 + y * 457 + x * y * 13) % 31;
+      if (models && tile.slime <= 0 && (tile.terrain === 'rock' || tile.terrain === 'water' && decoration < 5 || decoration === 1)) {
+        const size = tile.terrain === 'grass' ? .46 : .86;
+        miniature(context, tile.terrain, left + cell / 2, top + cell * .64, cell * size);
+      } else if (tile.terrain === 'water' && cell >= 16) line(context, [[left + cell * .2, top + cell * .5], [left + cell * .65, top + cell * .5]], '#d1ebdf', 1.5);
+      if (!models && tile.terrain === 'rock' && cell >= 16) {
         context.fillStyle = '#687e7d'; context.beginPath(); context.moveTo(left + cell * .15, top + cell * .7); context.lineTo(left + cell * .3, top + cell * .2); context.lineTo(left + cell * .7, top + cell * .25); context.lineTo(left + cell * .85, top + cell * .65); context.closePath(); context.fill();
       }
       if (view.showHeights && tile.elevation) {
@@ -550,7 +560,9 @@ export function createRenderer(canvas) {
       }
       if (tile.slime > 0) {
         rect(context, left + 1, top + 1, cell - 2, cell - 2, Math.min(9, cell * .25), tile.slow > 0 ? '#c1e3e4' : floodColor);
-        if (cell >= 24 && (x + y) % 3 === 0) {
+        if (naturalFlood && tile.slow <= 0 && (x + y) % 3 === 0 && (x !== state.flood.x || y !== state.flood.y)) {
+          miniature(context, 'slime', left + cell / 2, top + cell * .65, cell * .84);
+        } else if (cell >= 24 && (x + y) % 3 === 0) {
           circle(context, left + cell * .36, top + cell * .43, cell * .06, '#284535'); circle(context, left + cell * .64, top + cell * .43, cell * .06, '#284535');
           line(context, [[left + cell * .44, top + cell * .63], [left + cell * .56, top + cell * .63]], '#41623b', 1.5);
         }
@@ -577,18 +589,40 @@ export function createRenderer(canvas) {
     if (state.neutral && inBounds(state.neutral, visible)) {
       const p = position(state.neutral); context.setLineDash([4, 5]);
       context.strokeStyle = '#fff6d5'; context.lineWidth = 2; context.beginPath(); context.arc(p.x, p.y, cell * CAPTURE_RADIUS, 0, Math.PI * 2); context.stroke(); context.setLineDash([]);
-      node(context, p.x, p.y, cell, 'neutral');
+      if (models) miniature(context, 'neutral', p.x, p.y + cell * .22, cell);
+      else node(context, p.x, p.y, cell, 'neutral');
     }
     for (const item of state.towers || []) if (inBounds(item, visible)) {
-      const p = position(item); tower(context, item, p.x, p.y, cell, item.id === view.selectedTower);
+      const p = position(item), selected = item.id === view.selectedTower;
+      if (models) {
+        if (selected) {
+          circle(context, p.x, p.y, cell * .54, '#153949');
+          circle(context, p.x, p.y, cell * .49, '#ffefb2');
+        }
+        miniature(context, item.type, p.x, p.y + cell * .22, cell * .95);
+        if (item.powered === false) {
+          line(context, [[p.x-cell*.34,p.y-cell*.35],[p.x+cell*.34,p.y+cell*.3]], '#963e31', 4);
+          line(context, [[p.x-cell*.34,p.y-cell*.35],[p.x+cell*.34,p.y+cell*.3]], '#fffce8', 2);
+        }
+        if (cell >= 26 && item.type === 'foundry') label(context, String(item.charges ?? 0), p.x, p.y+cell*.25, {size:9});
+        health(context, p.x, p.y + cell * .43, Math.min(30, cell * .8), item.hp, item.maxHp ?? item.hp);
+      } else tower(context, item, p.x, p.y, cell, selected);
     }
     for (const soldier of state.soldiers || []) if (soldier.alive && inBounds(soldier, visible)) {
       const p = position(soldier), radius = Math.max(3, cell * .13);
-      circle(context, p.x, p.y, radius + 1, '#eef6d5'); circle(context, p.x, p.y, radius, '#275864');
+      if (models) miniature(context, 'soldier', p.x, p.y + cell * .13, cell * .57);
+      else { circle(context, p.x, p.y, radius + 1, '#eef6d5'); circle(context, p.x, p.y, radius, '#275864'); }
       if (cell >= 24) health(context, p.x, p.y + radius + 3, Math.min(18, cell * .5), soldier.hp, 100);
     }
-    if (state.core && inBounds(state.core, visible)) { const p = position(state.core); node(context, p.x, p.y, cell, 'home', state.core.hp, state.core.maxHp ?? 1000); }
-    if (state.flood?.hp > 0 && inBounds(state.flood, visible)) { const p = position(state.flood); node(context, p.x, p.y, cell, 'flood', state.flood.hp, state.flood.maxHp ?? 1000); }
+    function drawBase(item, kind, modeled) {
+      const p = position(item);
+      if (modeled) {
+        miniature(context, kind, p.x, p.y + cell * .23, cell * 1.18);
+        health(context, p.x, p.y + cell * .5, Math.min(44, cell), item.hp, item.maxHp ?? 1000);
+      } else node(context, p.x, p.y, cell, kind, item.hp, item.maxHp ?? 1000);
+    }
+    if (state.core && inBounds(state.core, visible)) drawBase(state.core, 'home', models);
+    if (state.flood?.hp > 0 && inBounds(state.flood, visible)) drawBase(state.flood, 'flood', naturalFlood);
     const returnSeconds=sourceReturnSeconds(state);
     if(returnSeconds!==null&&inBounds(state.flood,visible)){
       const p=position(state.flood);circle(context,p.x,p.y,Math.min(20,cell*.5),'#e8dfc9');
@@ -628,6 +662,23 @@ export function createRenderer(canvas) {
         && (!suggestedSite || !sameTile(view.hover, view.suggestedBuildSite))) {
       const p = worldToScreen(camera, view.hover); context.setLineDash([5, 3]); context.strokeStyle = '#173c4b'; context.lineWidth = 2; context.strokeRect(p.x + 1, p.y + 1, cell - 2, cell - 2); context.setLineDash([]);
     }
+    let visibleShots = 0;
+    if (state.physics && !view.reducedMotion && !reducedMotion?.matches) {
+      for (const shot of state.physics.shots) {
+        if (Math.max(shot.x, shot.fromX) < visible.minX || Math.min(shot.x, shot.fromX) > visible.maxX
+            || Math.max(shot.y, shot.fromY) < visible.minY || Math.min(shot.y, shot.fromY) > visible.maxY) continue;
+        const point = shotPosition(shot), p = position(point);
+        // Project height above the line between the two ground levels.
+        const grade = shot.start + (shot.end - shot.start) * point.fraction;
+        const lift = Math.max(0, point.z - grade) * cell / TILE_METRES;
+        const r = Math.max(2, cell * (shot.type === 'mortar' ? .15 : .1));
+        circle(context, p.x, p.y, r, '#0a253865');
+        circle(context, p.x, p.y-lift, r+1, '#112e3c');
+        circle(context, p.x, p.y-lift, r, shot.type === 'mortar' ? '#ff9349' : shot.type === 'frost' ? '#67e3ff' : '#ffea70');
+        circle(context, p.x-r*.3, p.y-lift-r*.3, r*.35, '#fffee5');
+        visibleShots++;
+      }
+    }
     if (!view.hideFlashes && !view.reducedMotion && !reducedMotion?.matches) for (const effect of view.effects || []) {
       if (!Number.isFinite(effect?.x) || !Number.isFinite(effect?.y) || !inBounds(effect, visible)) continue;
       const p = position(effect);
@@ -648,7 +699,7 @@ export function createRenderer(canvas) {
     const buildPlanVisible = buildPlan(state, view, camera);
     const targetMarkerVisible = drawTargetMarker(state, view.targetPreviewPoint, camera);
     const suggestedBuildSiteVisible = drawSuggestedBuildSite(suggestedSite);
-    stats = { mode: 'detail', visitedTiles: visited, overviewPixels: raster ? raster.width * raster.height : 0, backingPixels: canvas.width * canvas.height, buildPlanVisible, targetMarkerVisible, pulsePreviewVisible, rallyPreviewVisible, wardPreviewVisible, suggestedBuildSiteVisible, rasterBuilds };
+    stats = { mode: 'detail', models: !!models, visibleShots, visitedTiles: visited, overviewPixels: raster ? raster.width * raster.height : 0, backingPixels: canvas.width * canvas.height, buildPlanVisible, targetMarkerVisible, pulsePreviewVisible, rallyPreviewVisible, wardPreviewVisible, suggestedBuildSiteVisible, rasterBuilds };
   }
 
   resize();

@@ -1,6 +1,6 @@
 {
   "name": "slimewar",
-  "version": "0.90.12",
+  "version": "0.90.13",
   "private": true,
   "type": "module",
   "description": "A fresh mobile defense campaign against the Flood.",
@@ -18,6 +18,8 @@
     "package:browser": "npm run modernization && python3 -B scripts/package-browser.py",
     "validate": "npm run check && npm test && npm run modernization",
     "test:browser": "npm run build && node scripts/browser-check.cjs",
+    "test:models-browser": "node scripts/models-browser.cjs",
+    "export:models": "node scripts/export-models.mjs",
     "android:doctor": "node scripts/android.mjs doctor",
     "android:build": "node scripts/android.mjs build",
     "test:android-tools": "python3 tests/android-tooling.test.py",

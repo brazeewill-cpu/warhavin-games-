@@ -1,0 +1,101 @@
+# Models, battlefield inspection and combat physics
+
+## Playing
+
+Open **3D model gallery** from the main menu. Rotate or tilt with a drag,
+arrow keys or the four buttons. Previous and Next wrap around the collection.
+Reset restores the starting angle. Each figure can also be selected by name.
+
+During a mission, open **Menu → 3D battlefield**. Select Home base, Flood
+core, Capture flag (when present) or Map position. Map position uses the
+cursor, falling back to the camera center. Use the map's existing column
+and row controls before opening the menu to inspect any region. The game
+remains paused and this view issues no orders. The sector shows seven rows
+and seven columns, shifting inward at map edges. It includes current terrain,
+defenses, Flood, guards and airborne rounds. Co-located guards share a figure.
+The displayed liquid thickness is limited to 4–85 cm for readability. The
+simulation always uses the actual depth.
+
+The active map keeps its original tile hitboxes. At a zoom of 16 CSS pixels
+per tile or more, it draws cached orthographic views of the meshes. Distant
+views, elevation overlays and high contrast use the original symbols.
+Alternate Flood palettes retain their readable Flood symbols. To switch off
+miniatures, open **Options → 3D battlefield models**.
+
+Open **Battle physics** in the main menu or Options. Select **Physical combat
+for new battles** to change your default. During preparation, **Physical
+combat in this battle** changes only the current mission. Starting defense
+locks its rules. Classic combat is the initial default so earlier runs and
+recorded strategies remain reproducible. Loading a checkpoint restores its
+rules independently of the default. Start a new battle or restart to apply
+a different default after a wave begins.
+
+- A Sprout cannon fires fast direct rounds. Frost beacons and Ember mortars
+  launch area attacks. Select a tower to see flight time or the intercepting
+  terrain tile. A ridge can stop a shot and a nearby explosion can still hit
+  the original target. Higher arcs clear more terrain.
+- A launched round continues even if its tower falls. It travels to the
+  original aim point. A cleared target can waste a shot. Changing terrain
+  during flight can move the impact. Arc chains, pulse and guard melee retain
+  immediate resolution.
+- Select a Root barrier or ward to read the combined Flood load in kN.
+  Higher water accelerates wear. Uphill movement and deep Flood slow guards.
+  Pause freezes projectiles. Reduced motion suppresses moving projectiles
+  on the active map without changing when damage occurs.
+
+## Simulation boundaries
+
+The optional solver in `src/physics.js` maps one tile to 2 m and one height
+or depth unit to 1 cm. The units and coefficients below are gameplay tuning
+assumptions. They have no effect on classic battles.
+
+The launch solution integrates linear air drag (0.16 per second) and gravity
+(9.80665 m/s²) analytically. The target is 12 cm above the original surface.
+Horizontal travel time uses nominal speeds of 22, 14 and 9 m/s respectively
+for cannon, frost and mortar rounds, with a 120 ms minimum and an additional
+720 ms of loft for mortars. Each step sweeps the intervening terrain cells.
+A point projectile can hit a raised face or ground. It passes through
+friendly units. Contact time determines source armor. The combat step
+resolves the hit and existing splash, slowing and scoring rules. Previews
+assume an immediate shot and the current terrain. Later changes to the
+board can change the outcome.
+
+Each wall face carries the integral of hydrostatic pressure over its
+submerged area up to 1.75 m. Assumed density is 1,000 kg/m³. The simulation
+sums the face loads for wear, scaled from half to three times ordinary
+contact damage. At one metre against one face the wear is unchanged. Ground
+speed uses a constant power approximation with a 75 kg guard, 90 N baseline
+resistance and up to 60 cm of wading resistance. The normal running speed
+caps downhill movement. Orthogonal route and step limits still apply.
+
+The [Flood solver](FLOOD.md) handles volume and head on the grid. The separate
+[water laboratory](WATER.md) demonstrates free rectangular bodies and buoyancy.
+The game approximates physics at tactical scale. It does not simulate arbitrary
+rigid-body destruction, full fluid turbulence or deformable solids.
+
+Physical saves store version 1 and a bounded list of shots with launch and aim
+tiles, launch and target elevations, level, type and active flight age. Velocities,
+damage and collisions are derived. The existing compact, automatic, manual and
+portable save transports carry this state. Older saves without the field use
+classic rules. Use this release or newer to resume physical battles.
+
+## Models and verification
+
+The 19 original meshes use 15,482 triangles in total. The board, sector
+viewer and exporter use the same Z-up source geometry. The interactive
+turntable uses a depth buffer and only repaints on input. Its software
+renderer works offline without an external 3D engine.
+
+Run these commands from the checkout with the README toolchain.
+
+```sh
+npm run export:models
+CHROMIUM_PATH=/usr/bin/chromium npm run test:models-browser
+node --test --test-isolation=none tests/model-export.test.mjs tests/physics.test.mjs tests/physical-combat.test.mjs
+node scripts/audit-campaign-progression.mjs --physics --strategy breach --levels all --seeds 73491 --require-wins
+```
+
+The exporter writes 19 self-contained Y-up glTF 2.0 binary files to
+`release/models/`. Each has flat normals, indexed geometry and material
+colors. Open the GLBs in Blender or another glTF editor. They are separate
+from the playable ZIP to avoid shipping redundant geometry.

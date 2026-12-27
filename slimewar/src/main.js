@@ -1,3 +1,5 @@
+import { wallLoad } from './physics.js';
+import { mountGallery } from './gallery.js';
 import * as game from './engine.js';
 import { createRenderer } from './view.js';
 import { createCamera, configureCamera, frameMission, screenToWorld, worldToScreen, panCamera, zoomCamera, resetCamera, focusCamera, followCamera } from './camera.js';
@@ -27,7 +29,7 @@ const wardPreviewStatus=$('#ward-preview-status');
 const rallyColumn=$('#rally-column'),rallyRow=$('#rally-row'),rallyPreviewStatus=$('#rally-preview-status');
 const rallySet=$('#rally-set'),rallyFocus=$('#focus-rally-preview');
 const rallyMapPick=$('#rally-map-pick'),rallyMapStatus=$('#rally-map-pick-status'),rallyReview=$('#review-rally-draft');
-const defaults = { planBuild:false,audio:false,volume:40,quality:720,highContrast:false,largeText:false,reducedMotion:false,hideFlashes:false,announcements:true,palette:'default' };
+const defaults = { physicalCombat:false,models:true,planBuild:false,audio:false,volume:40,quality:720,highContrast:false,largeText:false,reducedMotion:false,hideFlashes:false,announcements:true,palette:'default' };
 let settings = { ...defaults, ...await store.readSettings() };
 settings.planBuild=settings.planBuild===true;
 settings.volume = Math.max(0,Math.min(100,Number(settings.volume)||0));
@@ -264,7 +266,10 @@ function configureView(){
   resizeBattlefield();
   $('#jump-column').value=String(state.core.x+1);$('#jump-row').value=String(state.core.y+1);
 }
-function applySettings(){document.body.classList.toggle('high-contrast',!!settings.highContrast);document.body.classList.toggle('large-text',!!settings.largeText);document.body.classList.toggle('reduced-motion',!!settings.reducedMotion);view.hideFlashes=!!settings.hideFlashes;view.palette=settings.palette;$('#notification').setAttribute('aria-live','off');$('#screen-reader').setAttribute('aria-live',settings.announcements?'polite':'off');if(appliedQuality!==Number(settings.quality)){appliedQuality=Number(settings.quality);renderer.resize(appliedQuality);invalidateScene();}geometryDirty=true;settingsDirty=false;}
+function applySettings(){
+  view.reducedMotion=!!settings.reducedMotion;
+  view.models=settings.models!==false&&!settings.highContrast;
+  document.body.classList.toggle('high-contrast',!!settings.highContrast);document.body.classList.toggle('large-text',!!settings.largeText);document.body.classList.toggle('reduced-motion',!!settings.reducedMotion);view.hideFlashes=!!settings.hideFlashes;view.palette=settings.palette;$('#notification').setAttribute('aria-live','off');$('#screen-reader').setAttribute('aria-live',settings.announcements?'polite':'off');if(appliedQuality!==Number(settings.quality)){appliedQuality=Number(settings.quality);renderer.resize(appliedQuality);invalidateScene();}geometryDirty=true;settingsDirty=false;}
 function persistSettings(){settingsDirty=true;return preferences.request(()=>({...settings}));}
 function nextCheckpointTime(){checkpointClock=Math.max(Date.now(),checkpointClock+1);return checkpointClock;}
 function checkpointSnapshot(source=state){if(!game.validateState(source)){const error=new Error('The current game state cannot be saved safely.');error.name='InvalidGameStateError';throw error;}source.session={speed,paused};source.checkpointAt=nextCheckpointTime();return{...source,events:[]};}
@@ -349,6 +354,7 @@ function adoptRun(next,{resuming=false}={}){
     if(!endHandled)void finish();else openMenu('result');
     return false;
   }
+  if(!resuming&&settings.physicalCombat===true)game.setPhysicalCombat(next,true);
   battleFrameReady=false;
   void autosaves.invalidate();void slotLoads.invalidate();void recordReads.invalidate();void recoveryReads.invalidate();void campaignReads.invalidate();runEpoch++;completion={epoch:runEpoch,status:'idle',error:null};cancelViewInput();state=next;debriefReport=null;debriefOwner=null;debriefRevision=-1;debriefPhase=null;debriefCheats=-1;supplyReport=null;supplyOwner=null;cancelTrainingFocus();trainingVisible=true;trainingLesson=null;hasRun=true;faulted=false;$('#recovery-overlay').hidden=true;paused=!!resuming;speed=resuming&&state.session?.speed===2?2:1;endHandled=false;selectedType=resuming?null:next.mode==='expedition'?next.expedition.allowedTowers[0]:'bolt';selectedTower=null;selectedNode=state.resourceNodes[0]?.id||1;nodePage=0;atlasChapter=getMission(state.level).chapter;atlasLevel=state.level;expeditionChapter=atlasChapter;rallyInputOwner=null;priorityIntent=null;clearSelection();configureView();closeMenu();update();void checkpoint(true);return true;
 }
@@ -520,13 +526,18 @@ function focusScoutTarget({x,y},type){
   // A briefing can close before the next paint. Include the pause instructions
   // when centering, but keep the map in view if the whole preview cannot fit.
   $('#pause-overlay').hidden=!paused;
-  focusBattlefield(canvas.closest('.battlefield-frame'));
+  canvas.focus({preventScroll:true});
+  frameScoutPreview();
+}
+function frameScoutPreview(){
+  canvas.closest('.battlefield-frame').scrollIntoView({block:'center',behavior:'instant'});
   canvas.scrollIntoView({block:'nearest',behavior:'instant'});
   if(!scoutPreview||!paused)return;
   // The caption can shrink the map after focusTile clamps an edge target.
   const bounds=canvas.getBoundingClientRect();
   if(!bounds.width||!bounds.height)return;
   configureCamera(view.camera,state.width,state.height,bounds.width,bounds.height);
+  const {x,y}=scoutPreview;
   focusCamera(view.camera,x+.5,y+.5,view.camera.zoom);
   const resumeOverflow=Math.ceil($('#resume-button').getBoundingClientRect().bottom-window.innerHeight);
   const mapClearance=bounds.top-$('.battle-bar').getBoundingClientRect().bottom;
@@ -742,7 +753,10 @@ function visitBattleSection(map){
   if(!startupReady||faulted||document.hidden||$('#menu').open)return;
   cancelMapFocus();cancelTrainingFocus();cancelViewInput();
   commandPanelEpoch++;
-  if(map)focusBattlefield();
+  if(map&&paused&&scoutPreview){
+    canvas.focus({preventScroll:true});
+    frameScoutPreview();
+  }else if(map)focusBattlefield();
   else{
     const tab=defensesPanel.hidden?$('#base-tab'):$('#defenses-tab');
     tab.focus({preventScroll:true});
@@ -1083,7 +1097,10 @@ function renderTargetPreview(id){
     :fallback==='source-defeated'?' Flood core is defeated. Using Nearest the home.':'';
   const armor=kind==='source'?sourceArmorText(state):'';
   const hit=target?` Primary hit: ${Number(preview.primaryDamage.toFixed(2)).toLocaleString('en-US')} damage.`:'';
-  writeText('#target-preview',`Target preview. ${destination}${reason} Attack range ${preview.range.toFixed(2)} tiles.${hit}${armor?' '+armor+'.':''}`);
+  const path=preview.trajectory;
+  const flight=!path?'':path.blocked?` Terrain intercept at column ${path.x+1}, row ${path.y+1}.`
+    :` Flight time ${path.seconds.toFixed(2)} s.`;
+  writeText('#target-preview',`Target preview. ${destination}${reason} Attack range ${preview.range.toFixed(2)} tiles.${hit}${flight}${armor?' '+armor+'.':''}`);
 }
 function currentTargetPreviewPoint(){
   if(!view.targetPreviewPoint||document.hidden||$('#defenses-panel').hidden||view.selectedTower!==selectedTower
@@ -1144,7 +1161,9 @@ function refreshRallyPreview(tower){
 function renderTowerProgression(tower){
   const quote=game.quoteTowerUpgrade(state,tower.id),hasPrice=Number.isSafeInteger(quote.cost);
   const button=$('#upgrade-button');
-  writeText('#tower-details',`${Math.ceil(tower.hp)} / ${tower.maxHp} HP · Level ${tower.level}`);
+  const pressure=state.physics&&(tower.type==='barrier'||tower.type==='ward')
+    ?` · Flood load ${(wallLoad(state,tower)/1000).toFixed(1)} kN`:'';
+  writeText('#tower-details',`${Math.ceil(tower.hp)} / ${tower.maxHp} HP · Level ${tower.level}${pressure}`);
   writeText('#upgrade-button',hasPrice?`Upgrade · ${formatAmount(quote.cost)} resources`:'Upgrade');
   button.disabled=paused||faulted||!quote.ok;
   if(!hasPrice){writeText('#upgrade-quote',quote.reason);return;}
@@ -1547,7 +1566,7 @@ function renderUI(){
   if(selectedTower&&!tower){selectedTower=null;clearSelection();refreshWardPreview();}
   view.selectedTower=selectedTower;
   renderBuildPlanning();
-  const mission=currentMission();writeText('#mission-region',`${mission.regionName} · Chapter ${mission.chapter} / 10`);writeText('#mission-name',mission.title);writeText('#mission-briefing',mission.briefing);
+  const mission=currentMission();writeText('#mission-region',`${mission.regionName} · Chapter ${mission.chapter} / 10`);writeText('#mission-name',mission.title+(state.physics?' · Physical combat':''));writeText('#mission-briefing',mission.briefing);
   writeText('#run-badge',isExpedition()?'EXPEDITIONS · LOCAL RECORDS':state.mode==='tutorial'?'TUTORIAL · PRACTICE':state.mode==='replay'?'CAMPAIGN REPLAY':'100 LEVEL CAMPAIGN');writeText('#run-kind-label',isExpedition()?'REGION':'LEVEL');
   writeText('#level-value',isExpedition()?String(getMission(state.level).chapter).padStart(2,'0'):String(state.level).padStart(3,'0'));writeText('#health-value',Math.ceil(state.core.hp).toLocaleString());writeText('#resources-value',formatResourceBank(state.coins));
   renderObjective();
@@ -1623,14 +1642,36 @@ function queueSlotList(task){
   })().catch(error=>notify(error?.message||String(error))).finally(()=>{slotReader=null;if(slotRequest)queueSlotList(slotRequest);});
 }
 function cancelRosterInput(){if(rosterFrame!==null){cancelAnimationFrame(rosterFrame);rosterFrame=null;}}
-function closeMenu(){update();cancelRosterInput();cancelPortableWork();menuScope.invalidate();slotRequest=null;void slotLoads.invalidate();void recordReads.invalidate();void recoveryReads.invalidate();void campaignReads.invalidate();cancelViewInput();if($('#menu').open)$('#menu').close();if(previousFocus?.isConnected)previousFocus.focus?.();}
+let menuScout=null;
+function closeMenu(){
+  update();cancelRosterInput();cancelPortableWork();menuScope.invalidate();slotRequest=null;
+  void slotLoads.invalidate();void recordReads.invalidate();void recoveryReads.invalidate();void campaignReads.invalidate();
+  cancelViewInput();
+  if($('#menu').open)$('#menu').close();
+  if(previousFocus?.isConnected)previousFocus.focus?.();
+  // A dialog can change the guidance, text size or viewport before closing.
+  // Preserve the prior control's focus and never resurrect a dismissed scout.
+  if(paused&&menuScout&&menuScout===scoutPreview){
+    if(settingsDirty)applySettings();
+    frameScoutPreview();
+  }
+  menuScout=null;
+}
 function heading(title,description){const h=node('h2',title,{id:'menu-title',tabindex:'-1'});$('#menu-content').append(h);if(description)$('#menu-content').append(node('p',description,{class:'muted'}));return h;}
 function openMenu(page='main'){
   dismissNotice(advanceNotice);
   commandPanelEpoch++;cancelMapFocus();cancelTrainingFocus();clearBuildPlan();setRallyMapPicker();
   if(['build','wave'].includes(state.phase)){paused=true;battleFrameReady=false;}
   cancelViewInput();
-  if(!$('#menu').open){previousFocus=document.activeElement;$('#menu').showModal();}
+  if(!$('#menu').open){
+    previousFocus=document.activeElement;
+    // The same paused scout can be open while the player is reading Orders.
+    if(scoutPreview&&!previousFocus?.closest('#commands')){
+      const map=canvas.getBoundingClientRect(),center=map.top+map.height/2;
+      if(center>$('.battle-bar').getBoundingClientRect().bottom&&center<window.innerHeight)menuScout=scoutPreview;
+    }
+    $('#menu').showModal();
+  }
   void renderMenu(page).catch(error=>notify(error?.message||String(error)));
   update();void checkpoint();
 }
@@ -2093,7 +2134,8 @@ async function renderMenu(page,detail=null){
     continueButton.disabled=!hasRun||!['build','wave'].includes(state.phase);
     const campaign=menuButton('Main campaign',()=>{if(!campaignHistoryAvailable())return;const next=nextCampaignLevel();if(next===null)renderMenu('atlas');else launch(next);});
     campaign.id='main-campaign';campaign.disabled=!campaignHistoryAvailable();
-    grid.append(continueButton,campaign,menuButton('Tutorial',()=>{if(launch(1,'tutorial'))openMenu('tutorial');}),menuButton('Expeditions',()=>renderMenu('expeditions')),menuButton('Campaign atlas',()=>renderMenu('atlas')),menuButton('Mission briefing',()=>renderMenu('briefing')),menuButton('Defense roster',()=>renderMenu('roster')),menuButton('Field guide',()=>renderMenu('guide')),menuButton('Replay completed levels',()=>renderMenu('replay')),menuButton('Save & load · 10 slots',()=>renderMenu('saves')),menuButton('Backup & restore',()=>renderMenu('portable')),menuButton('Options',()=>renderMenu('options')),menuButton('Cheat codes',()=>renderMenu('cheats')),menuButton(isExpedition()?'Restart expedition':'Restart this level',()=>renderMenu('restart')));
+    grid.append(continueButton,campaign,menuButton('Tutorial',()=>{if(launch(1,'tutorial'))openMenu('tutorial');}),menuButton('Expeditions',()=>renderMenu('expeditions')),menuButton('Campaign atlas',()=>renderMenu('atlas')),menuButton('Mission briefing',()=>renderMenu('briefing')),menuButton('Defense roster',()=>renderMenu('roster')),menuButton('Field guide',()=>renderMenu('guide')),menuButton('3D model gallery',()=>renderMenu('models')),menuButton('Battle physics',()=>renderMenu('physics')),menuButton('Replay completed levels',()=>renderMenu('replay')),menuButton('Save & load · 10 slots',()=>renderMenu('saves')),menuButton('Backup & restore',()=>renderMenu('portable')),menuButton('Options',()=>renderMenu('options')),menuButton('Cheat codes',()=>renderMenu('cheats')),menuButton(isExpedition()?'Restart expedition':'Restart this level',()=>renderMenu('restart')));
+    if(hasRun)grid.append(menuButton('3D battlefield',()=>renderMenu('diorama')));
     if(['won','lost'].includes(state.phase))grid.append(menuButton('Battle report',()=>renderMenu('result')));
     content.append(grid);
   }
@@ -2242,7 +2284,42 @@ async function renderMenu(page,detail=null){
       if(isCurrent())content.append(list);
     }});
   }
-  if(page==='options'){heading('Make it yours.','Audio, rendering resolution and accessibility controls.');content.append(menuToggle('Sound enabled',settings.audio,value=>{settings.audio=value;void persistSettings();}),menuNumber('Master volume',settings.volume,0,100,1,value=>{settings.volume=value;void persistSettings();}));const quality=node('select',undefined,{'aria-label':'Battlefield resolution'});for(const value of[144,240,360,480,540,720,900,1080]){const option=node('option',`${value}p`,{value});quality.append(option);}quality.value=String(settings.quality);quality.addEventListener('change',()=>{if(!isCurrent())return;settings.quality=Number(quality.value);void persistSettings();});const label=node('label','Rendering resolution',{class:'form-row'});label.append(quality);content.append(label,menuButton('Accessibility accommodations',()=>renderMenu('accessibility'),'primary'),menuButton('Record recovery',()=>renderMenu('record-recovery')));}
+  if(page==='physics'){
+    heading('Battle physics','Choose your rules before starting a wave. Saved battles keep their own rules.');
+    const preparing=hasRun&&state.phase==='build';
+    const status=node('p',undefined,{'aria-live':'polite',id:'physics-status'});
+    const describe=()=>{
+      const mode=state.physics?'Physical combat':'Classic combat';
+      status.textContent=hasRun?mode+' · '+(preparing?'Preparing defenses':'Locked for this battle'):'Choose the default for your next battle.';
+    };
+    describe();
+    content.append(status);
+    if(preparing)content.append(menuToggle('Physical combat in this battle',!!state.physics,enabled=>{
+      if(state.phase!=='build'||!game.setPhysicalCombat(state,enabled).ok)return;
+      describe();markWorldChanged();update();void checkpoint(true);
+    }));
+    content.append(menuToggle('Physical combat for new battles',settings.physicalCombat===true,value=>{
+      settings.physicalCombat=value;void persistSettings();
+    }),node('h3','Aim over high ground'),
+      node('p','Cannon, frost and mortar shots travel under gravity and air resistance. Raised ground can intercept a shot. Select a tower to check its flight time or find the obstruction. Mortars can arc over lower ridges.'),
+      node('h3','Protect the walls'),
+      node('p','Deeper Flood water pushes harder on barriers and wards. Select a wall to check its load. Guards move more slowly uphill and through deep Flood.'),
+      node('p','Classic combat keeps instant hits and uniform contact damage. Both modes use the same Flood flow and campaign goals.',{class:'muted'}));
+  }
+  if(page==='diorama'&&hasRun){
+    heading('3D battlefield','Explore a paused 7 × 7 sector. Map position follows your cursor or the center of the map view.');
+    const map=view.hover??{x:view.camera.x-.5,y:view.camera.y-.5};
+    mountGallery(content,{node,menuButton,isCurrent},{state,map});
+  }
+  if(page==='models'){
+    heading('3D model gallery');
+    mountGallery(content,{node,menuButton,isCurrent});
+  }
+  if(page==='options'){heading('Make it yours.','Audio, rendering resolution and accessibility controls.');content.append(menuToggle('Sound enabled',settings.audio,value=>{settings.audio=value;void persistSettings();}),menuNumber('Master volume',settings.volume,0,100,1,value=>{settings.volume=value;void persistSettings();}));const quality=node('select',undefined,{'aria-label':'Battlefield resolution'});for(const value of[144,240,360,480,540,720,900,1080]){const option=node('option',`${value}p`,{value});quality.append(option);}quality.value=String(settings.quality);quality.addEventListener('change',()=>{if(!isCurrent())return;settings.quality=Number(quality.value);void persistSettings();});const label=node('label','Rendering resolution',{class:'form-row'});label.append(quality);content.append(label,
+    menuButton('Battle physics',()=>renderMenu('physics')),
+    menuToggle('3D battlefield models',settings.models!==false,value=>{settings.models=value;void persistSettings();}),
+    node('p','High contrast, elevation labels and distant views use tactical symbols.',{class:'muted'}),
+    menuButton('Accessibility accommodations',()=>renderMenu('accessibility'),'primary'),menuButton('Record recovery',()=>renderMenu('record-recovery')));}
   if(page==='accessibility'){heading('Accessibility.','Controls persist on this device. All essential actions support buttons or keyboard alternatives.');for(const[key,label]of[['highContrast','High contrast'],['largeText','Larger text and controls'],['reducedMotion','Reduce motion'],['hideFlashes','Disable combat flashes'],['announcements','Screen-reader announcements']])content.append(menuToggle(label,settings[key],value=>{settings[key]=value;void persistSettings();}));const palettes=node('select',undefined,{'aria-label':'Color vision palette'});for(const value of['default','deuteranopia','protanopia','tritanopia'])palettes.append(node('option',value,{value}));palettes.value=settings.palette;palettes.addEventListener('change',()=>{if(!isCurrent())return;settings.palette=palettes.value;void persistSettings();});content.append(palettes,node('p','Keyboard: 1–9 and 0 choose ten towers, arrows move, Enter selects, Space pauses, M opens the menu, F5 saves, C opens cheats. Pan buttons replace dragging. Pause while reading or planning.',{class:'muted'}));}
   if(page==='tutorial'){heading('Learn the defense.','Practice uses a separate tutorial run and does not unlock campaign levels.');const steps=[['Mission','Odd levels capture a neutral node: keep a defense or soldier within 1.5 tiles and Flood outside that radius. Hold 30 seconds on level 1, plus 5 per level. Even levels destroy the 1,000-HP Flood core.'],['Economy','Your 1,000-HP home supplies ten nodes, each producing 10 resources per active second. Ten defeated Flood cells earn one credit: add a node or upgrade a node by 20%.'],['Defenses','Cannons fire quickly, Frost slows the Flood, and Mortars deal area damage. Barriers have 500 HP and cost 10 resources per second to block one tile.'],['Barracks','Five soldiers have 100 HP each. They initially deploy five seconds apart and individually respawn 100 seconds after defeat. Upgrades improve attack rate, not soldier health.'],['Nature’s pulse','After starting defense, choose Nature’s pulse and tap a Flood patch on the map. The pulse clears Flood within 2.2 tiles and recharges in 25 active seconds. Towers still need to hit the core. Choose Cancel pulse targeting to put the pulse away without casting.'],['Tactical orders','Select a cannon, Frost beacon, mortar or Storm coil to choose home, strongest, weakest or source target priority. Select a barracks and enter a reachable rally column/row within four tiles. Clear the order to resume patrol.'],['Support network','Storm coils chain through clustered Flood. Mender stations spend points only on actual repairs to living nearby defenders. Signal spires consume 12 points per second for a nonstacking attack-speed boost. They cannot resurrect soldiers or heal your home.'],['Campaign atlas','The one hundred levels span ten regions with distinct layouts and encounter positions. Preview any briefing in the atlas; completed levels and the next campaign expedition are available. Legacy saves keep their original terrain.'],['Foundry','Store up to 100 charges at 50 resources each. Deploy each charge as a 500-HP barrier with no ongoing upkeep.'],['Terrain','Terrain works previews selected tiles, then confirms one atomic change. Raising and lowering cost 30 points per 10 units per tile; heights stay between −1000 and +1000. Your home starts at +100 and its neighbors at zero. Soldiers need height steps of at most 10 units; water, rock and cliffs block their routes.'],['Flood pressure','The Flood spends 500 points per orthogonal expansion. Its multiplier gains +0.1, then +0.2, then +0.3 every 15 active seconds. Flood flows down connected terrain. Raised ground holds it until water overtops it; depth and health are separate. Pause stops all simulation timers.'],['Control and recovery','Overview fits all 20,000 tiles. Tap it to focus or use column/row navigation. Pan view prevents accidental placement. Ten manual slots and a separate automatic checkpoint preserve your state.']];steps.push(['Expeditions','Challenge contracts and endless survival have local medals and best records. Custom seeded battles and cheat-assisted runs are practice. Survival sources reform after 20 active, unfrozen seconds. End an expedition explicitly to check its local best; these runs do not unlock campaign levels.']);for(const[title,copy]of steps){const section=node('section',undefined,{class:'tutorial-step'});section.append(node('h3',title),node('p',copy));content.append(section);}content.append(menuButton('Start practice',()=>{closeMenu();pause(false);},'primary'));}
   if(page==='cheats'){
@@ -2403,7 +2480,7 @@ function renderSignature(){
   const camera=view.camera,plan=view.buildPlan,target=view.targetPreviewPoint,pulse=view.pulsePreview,suggestion=view.suggestedBuildSite;
   return[state,worldRevision,state.elapsed,state.phase,camera.x,camera.y,camera.zoom,camera.viewportWidth,camera.viewportHeight,
     canvas.width,canvas.height,view.hover?.x,view.hover?.y,view.selectedTower,selectionVersion,view.delta,view.showHeights,view.pan,
-    view.palette,view.hideFlashes,view.inspect,plan?.type,plan?.x,plan?.y,plan?.range,plan?.cost,plan?.ok,plan?.affordable,target?.x,target?.y,pulse?.x,pulse?.y,view.rallyPreview,view.wardPreview,suggestion?.x,suggestion?.y];
+    view.models,view.reducedMotion,view.palette,view.hideFlashes,view.inspect,plan?.type,plan?.x,plan?.y,plan?.range,plan?.cost,plan?.ok,plan?.affordable,target?.x,target?.y,pulse?.x,pulse?.y,view.rallyPreview,view.wardPreview,suggestion?.x,suggestion?.y];
 }
 canvas.addEventListener('contextrestored',()=>{markWorldChanged();markMapChanged();geometryDirty=true;update();});
 function frame(now){
@@ -2439,7 +2516,7 @@ function frame(now){
     battleFrameReady=simulating;
     const target=!menuOpen?(follow==='home'?state.core:follow==='selected'?chosen():null):null;
     if(target&&!input.active)followCamera(view.camera,{x:target.x+.5,y:target.y+.5},dt,{reducedMotion:settings.reducedMotion||systemMotion.matches,smoothing});
-    for(const event of state.events)if(['shot','repair','clear','build'].includes(event.type)&&Number.isFinite(event.x)&&Number.isFinite(event.y))view.effects.push({...event,age:0});
+    for(const event of state.events)if(['impact','shot','repair','clear','build'].includes(event.type)&&Number.isFinite(event.x)&&Number.isFinite(event.y))view.effects.push({...event,age:0});
     for(const effect of view.effects)effect.age+=dt;
     if(view.effects.length)view.effects=settings.reducedMotion||systemMotion.matches||settings.hideFlashes?[]:view.effects.filter(effect=>effect.age<.15).slice(-100);
     if(state.events.length)state.events=[];

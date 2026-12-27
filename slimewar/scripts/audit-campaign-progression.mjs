@@ -13,6 +13,7 @@ const { values: options } = parseArgs({ options: {
   seeds: { type: 'string' },
   strategy: { type: 'string', default: 'rush' },
   'require-wins': { type: 'boolean', default: false },
+  physics: { type: 'boolean', default: false },
 } });
 assert.ok(['rush', 'defense-first', 'adapted-defense', 'breach', 'compare'].includes(options.strategy), 'Choose rush, defense-first, adapted-defense, breach, or compare.');
 const strategies = options.strategy === 'compare' ? ['rush', 'defense-first'] : [options.strategy];
@@ -46,6 +47,7 @@ const packageBytes = await readFile(packageFile);
 const manifest = JSON.parse(packageBytes);
 assert.equal(manifest.name, 'slimewar');
 const modules = ['engine', 'campaign', 'navigation', 'flood', 'storage'];
+if (options.physics) modules.push('physics');
 const sources = Object.fromEntries(await Promise.all(modules.map(async name => {
   const file = path.join(root, 'src', name + '.js');
   return [name, { path: file, sha256: hash(await readFile(file)) }];
@@ -101,6 +103,7 @@ function advancingPosition(state, anchor, target) {
 
 function trial(level, seed, strategy) {
   const state = game.createLevel(level, 'campaign', seed);
+  if (options.physics) assert.ok(game.setPhysicalCombat(state, true).ok);
   const initialResources = state.coins;
   const tileCount = state.tiles.length;
   const actions = [];
@@ -289,7 +292,7 @@ const report = {
   audit: 'campaign-progression', version: 1, node: process.version,
   source: { root, name: manifest.name, version: manifest.version, packageJsonSha256: hash(packageBytes), modules: sources },
   scope: 'Legal Sprout cannon placements, source targeting, upgrades, Nature’s pulse, and the ordinary resource income. Decisions occur at one active second intervals. Outcomes apply to this playbook and these seeds.',
-  selection: { levels, seeds, decisionSeconds, sourceDefenseLimit, timeBeyondHold },
+  selection: { levels, seeds, physics: options.physics, decisionSeconds, sourceDefenseLimit, timeBeyondHold },
   summary: { trials: results.length, wins: results.length - misses.length, misses: misses.length,
     earliestMiss: misses.length ? { level: misses[0].level, seed: misses[0].seed, outcome: misses[0].outcome } : null },
   results,

@@ -1897,6 +1897,58 @@ async function run() {
       return {resize,checkScout};
     }
 
+    for(const viewport of [{width:320,height:568},{width:568,height:320}]){
+      await scenario(`edge scouting survives text changes at ${viewport.width}x${viewport.height}`,async page=>{
+        const {resize,checkScout}=phoneScout(page),site={x:6,y:0};
+        await seedBriefing(page,{level:1,seed:4,coins:552});
+        await page.locator('#resume-button').tap();await frame(page);
+        await page.locator('.tower-card[data-type="bolt"]').tap();
+        await jump(page,site.x,site.y);await tapBattlefieldTile(page,site);await tapBattlefieldTile(page,site);
+        await page.locator('#pause-button').tap();await frame(page);
+        await page.locator('#focus-target-preview').tap();await frame(page);await idle(page);
+        const before=await saved(page);
+        await checkScout('targetMarkerVisible');
+        for(const large of [true,false]){
+          await page.keyboard.press('m');
+          const menu=page.locator('#menu');
+          for(const name of ['Options','Accessibility accommodations']){
+            await menu.getByRole('button',{name,exact:true}).tap();
+          }
+          const toggle=menu.getByLabel('Larger text and controls',{exact:true});
+          await toggle.setChecked(large);await frame(page);
+          await resize(large?{width:viewport.height,height:viewport.width}:viewport);
+          assert.equal(await toggle.evaluate(input=>document.activeElement===input),true);
+          await page.keyboard.press('Escape');await frame(page);await idle(page);
+          assert.equal(await page.evaluate(()=>document.activeElement.id),'battlefield');
+          await checkScout('targetMarkerVisible');
+          const center=await page.evaluate(async()=>{
+            const {camera,cursor}=(await import('./src/main.js')).getRuntimeStats();
+            const map=document.querySelector('#battlefield').getBoundingClientRect();
+            const x=map.left+map.width/2+(cursor.x+.5-camera.x)*camera.zoom;
+            const y=map.top+map.height/2+(cursor.y+.5-camera.y)*camera.zoom;
+            return {x,y,top:map.top,hit:document.elementFromPoint(x,y)?.id};
+          });
+          assert.equal(center.hit,'battlefield',JSON.stringify(center));
+          const current=await stats(page);
+          assert.equal(current.paused,true);
+          assert.deepEqual(current.cursor,{x:8,y:0});
+          assert.equal(current.elapsed,before.elapsed);
+          assert.equal(current.resources,before.coins);
+          assert.deepEqual((await saved(page)).towers,before.towers);
+        }
+        await page.locator('#view-orders').tap();await frame(page);
+        const ordersTop=()=>page.locator('#commands').evaluate(panel=>panel.getBoundingClientRect().top);
+        const beforeMenu=await ordersTop();
+        await page.keyboard.press('m');await frame(page);
+        await page.keyboard.press('Escape');await frame(page);
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'defenses-tab');
+        assert.equal(await ordersTop(),beforeMenu,'closing the menu leaves Orders in place');
+        await page.locator('#view-map').tap();await frame(page);
+        await checkScout('targetMarkerVisible');
+        return {edgeMarker:true,focusRestored:true,ordersPreserved:true};
+      },{viewport,touch:true,controlledClock:true});
+    }
+
     for(const [type,site,focus,marker] of [
       ['bolt',{x:6,y:0},'#focus-target-preview','targetMarkerVisible'],
       ['barracks',{x:5,y:3},'#focus-rally-preview','rallyPreviewVisible'],

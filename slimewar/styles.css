@@ -227,3 +227,17 @@ body:is(.aiming-pulse,.aiming-ward) #notification.aim-instructions{opacity:0}
   .compact-scout :is(h2,#scout-target,#scout-guidance){line-height:1.1}
   .compact-scout #scout-guidance{margin:0}
 }
+
+/* The model viewer fits in the existing main menu, including large text. */
+.model-gallery{display:grid;gap:10px;min-width:0}
+.model-picker,.model-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.model-picker select{flex:1 1 11em;min-width:0;max-width:100%}
+.model-controls button,.model-picker button{flex:1;padding-inline:8px}
+.model-stage{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 47% 42%,#326766,#173b49 65%,#102633)}
+.model-stage::before{content:'';position:absolute;inset:0;opacity:.16;background-image:linear-gradient(30deg,#b9ffde 1px,transparent 1px),linear-gradient(150deg,#b9ffde 1px,transparent 1px);background-size:32px 20px}
+#model-turntable{position:relative;display:block;max-width:100%;width:min(100%,46svh,440px);height:auto;cursor:grab;touch-action:none;filter:drop-shadow(0 10px 7px #06172770)}
+#model-turntable:active{cursor:grabbing}
+#model-turntable:focus-visible{outline:3px solid #ffcb69;outline-offset:-4px}
+.model-stage output{position:relative;color:#d6f7e8;padding:0 0 12px;font-size:.86em;font-variant-numeric:tabular-nums}
+#orbit-help{margin:0}
+@media(max-width:500px){.model-picker select{order:-1;flex-basis:100%}}

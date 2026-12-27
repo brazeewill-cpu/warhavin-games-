@@ -6034,3 +6034,41 @@ All 63 Chromium scenarios passed across inspection (24), input (19),
 smoke (8) and focused expansion checks (12). Next verify that changing
 the text size or guidance while paused keeps edge markers and Resume
 in view without pulling focus away from the player's current controls.
+
+## 0.90.13 · 3D battlefield and physical combat · 2026-12-27 UTC
+
+Continued the verified 0.90.12 review line at
+0dd2917cf523d5711d3d9b6f6d710f6477efb1d7. The interrupted worktree
+was recovered without replacing its changes. The release candidate
+at 839e51b04b3f6dbd458f0a35e16b94e4f6f01a66 contains the following work.
+
+- 0300ac1 restores edge scouts when closing a menu after a text or
+  orientation change. Orders retains focus and its scroll position.
+- afc4a74 adds 19 original meshes, a rotatable gallery, tactical
+  miniatures and a standalone GLB exporter. Blender 4.3.2 imported
+  all 19 meshes without corrections. The model ZIP is 233,266 bytes.
+- ea7a93d adds optional physical combat. Projectiles travel under
+  gravity and drag, collide with terrain and keep their flight progress
+  across saves. The preview accounts for splash and armor expiry.
+  Water loads affect walls and grades and wading affect guards.
+- 4f85784 adds a paused, rotatable 7 × 7 cutaway. The live board
+  retains its original touch grid. Classic combat remains the default.
+  See docs/MODELS-AND-PHYSICS.md for units, assumptions and limits.
+
+Validation passed 673 Node tests in 71 files and eight launcher tests.
+All 70 Chromium cases passed across inspection (24), input (19),
+focused expansion (14), smoke (8) and models and physics (5). The breach
+playbook won all 100 missions on seed 73491 in each mode. Classic results
+matched 0.90.12 exactly. This checks one strategy and seed.
+
+The extracted 189,877-byte playable ZIP passed launcher checks at the
+default URL. The browser upgraded cache 111 to 112, retired the old
+cache and restored automatic and manual saves offline with unchanged
+Flood coverage. Android build 108 produced a 3,476,363-byte debug APK
+with all 41 web assets and the previous debug certificate. Ten tooling
+tests and three JVM tests passed. Lint retained two warnings for back
+navigation on older Android versions and WebView JavaScript.
+
+Next profile frame time and memory while orbiting dense sectors and
+switching model views on small screens. Android device installation,
+upgrade, sustained play and assistive input still need device coverage.

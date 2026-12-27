@@ -4,6 +4,17 @@ A fresh, dependency-free JavaScript/Canvas implementation for the owner-designat
 GitLab project: <https://gitlab.com/herogames-group/slimewar>. The linked project
 file is `Game code`. This rebuild serves the game from `index.html`.
 
+## 3D models and physical combat
+
+Open **3D model gallery** to rotate the 19 figures. During play, **Menu →
+3D battlefield** shows a paused, rotatable sector of the current map.
+The live map uses the same models as miniatures and keeps its tile controls.
+
+Choose **Battle physics** before defending to turn on projectile flight,
+terrain interception, water pressure on barriers and travel resistance for
+guards. Classic battles keep their original timing. See the
+[controls, simulation assumptions and GLB export guide](docs/MODELS-AND-PHYSICS.md).
+
 ## Play the downloaded browser build
 
 Extract the complete playable ZIP and open a terminal in the extracted folder.

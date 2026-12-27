@@ -4,6 +4,7 @@ import {
   seedFloodCell, advanceFloodWater, isFloodContact, validateFloodWater,
 } from './flood.js';
 import { createSoldierRouteCache, canSoldierRally, previewSoldierRally, soldierEdge } from './navigation.js';
+import { ballistic, launchShot, traceFlight, flightTime, groundSpeed, validPhysics, wallLoad } from './physics.js';
 import { emitEvent, EVENT_LIMIT } from './events.js';
 import { getMission, missionTerrain, floodSeeds, getAssaultArmorProfile } from './campaign.js';
 import { getExpedition, validateExpedition } from './expeditions.js';
@@ -258,6 +259,7 @@ export function createExpedition(profileOrId, seed = 73491) {
 export function endExpedition(state) {
   if (state?.mode !== 'expedition' || !state.expedition || !active(state)) return failed('Only an active expedition can be ended.');
   state.expedition.retired = true;
+  if (state.physics) state.physics.shots.length = 0;
   state.phase = 'lost'; state.lossReason = 'The commander ended this expedition.';
   return { ok: true, retired: true };
 }
@@ -604,9 +606,9 @@ export function applyTerrainEdit(state, id, positions, delta, transactionId) {
 }
 
 /** Saved runs without an opening armor record keep their original damage rules. */
-export function getSourceArmor(state) {
+export function getSourceArmor(state, at = state.elapsed) {
   const armor = state.flood.openingArmor;
-  return armor && state.flood.hp > 0 && state.elapsed + EPSILON < armor.until ? armor : null;
+  return armor && state.flood.hp > 0 && at + EPSILON < armor.until ? armor : null;
 }
 
 function validOpeningArmor(state) {
@@ -618,8 +620,8 @@ function validOpeningArmor(state) {
     && Number.isInteger(armor.until) && armor.until > 0 && armor.until <= 60;
 }
 
-function sourceHitDamage(state, damage) {
-  const armor = getSourceArmor(state);
+function sourceHitDamage(state, damage, at) {
+  const armor = getSourceArmor(state, at);
   return armor ? damage * armor.damagePercent / 100 : damage;
 }
 
@@ -627,10 +629,10 @@ function primaryAttackDamage(definition, level) {
   return definition.damage * (1 + (level - 1) * .55);
 }
 
-function hit(state, tile, damage) {
+function hit(state, tile, damage, at) {
   if (tile.x === state.flood.x && tile.y === state.flood.y) {
     const wasAlive = state.flood.hp > 0;
-    state.flood.hp = Math.max(0, state.flood.hp - sourceHitDamage(state, damage));
+    state.flood.hp = Math.max(0, state.flood.hp - sourceHitDamage(state, damage, at));
     tile.slime = state.flood.hp; tile.maxSlime = 1000;
     if (!state.flood.hp) clearFloodDepth(state, tile);
     if (wasAlive && !state.flood.hp && state.mode === 'expedition' && state.objective.type === 'survive') state.expedition.regrowthRemaining = 20;
@@ -683,9 +685,18 @@ export function previewTowerTarget(state, id) {
   const target = tile ? { x: tile.x, y: tile.y, kind, health: enemyHealth(state, tile) } : null;
   let fallback = null;
   if (priority === 'source' && kind !== 'source') fallback = state.flood.hp > 0 ? 'source-out-of-range' : 'source-defeated';
-  const damage = primaryAttackDamage(definition, tower.level);
-  const primaryDamage = target ? Math.max(0, Math.min(target.health, kind === 'source' ? sourceHitDamage(state, damage) : damage)) : null;
-  return { priority, range, target, fallback, primaryDamage };
+  let damage = primaryAttackDamage(definition, tower.level), trajectory;
+  if (state.physics && tile && ballistic(tower.type)) {
+    const shot = launchShot(state, tower, tile);
+    const { tile: impact, time: seconds } = traceFlight(state, shot, flightTime(shot));
+    const blocked = impact !== tile;
+    if (blocked) damage *= distance(impact, tile) <= payloadRadius(tower.type) ? SPLASH_FACTOR : 0;
+    trajectory = { seconds, blocked, x: impact.x, y: impact.y };
+  }
+  const primaryDamage = target ? Math.max(0, Math.min(target.health, kind === 'source' ? sourceHitDamage(state, damage, state.elapsed + (trajectory?.seconds ?? 0)) : damage)) : null;
+  const preview = { priority, range, target, fallback, primaryDamage };
+  if (trajectory) preview.trajectory = trajectory;
+  return preview;
 }
 const SUPPORT_BUCKET = 8, SUPPORT_COLUMNS = Math.ceil(WIDTH / SUPPORT_BUCKET);
 function indexSupport(buckets, point, entry) {
@@ -751,6 +762,33 @@ function repair(state, tower, dt, patients) {
     emitEvent(state, { type: 'repair', fromX: tower.x, fromY: tower.y, x: target.x, y: target.y, towerType: 'medic', amount: restored });
   }
 }
+const SPLASH_FACTOR = .72;
+const payloadRadius = type => type === 'mortar' ? 1.45 : type === 'frost' ? 1.05 : 0;
+function payload(state, type, target, damage, at) {
+  if (type === 'bolt') hit(state, target, damage, at);
+  else for (const tile of inRange(state, target, payloadRadius(type))) {
+    if (type === 'frost') tile.slow = 3.8;
+    hit(state, tile, damage * (tile === target ? 1 : SPLASH_FACTOR), at);
+    if (state.phase !== 'wave') break;
+  }
+}
+function advanceShots(state, dt) {
+  const shots = state.physics.shots;
+  let pending = 0;
+  for (const shot of shots) {
+    const impact = traceFlight(state, shot, dt);
+    if (!impact) {
+      shot.age += dt;
+      shots[pending++] = shot;
+      continue;
+    }
+    const time = state.elapsed - dt + impact.time - shot.age;
+    payload(state, shot.type, impact.tile, primaryAttackDamage(TOWER_TYPES[shot.type], shot.level), time);
+    emitEvent(state, { type:'impact', towerType:shot.type, x:impact.tile.x, y:impact.tile.y });
+    if (state.phase !== 'wave') { pending = 0; break; }
+  }
+  shots.length = pending;
+}
 function fire(state, tower, dt, relays) {
   const definition = TOWER_TYPES[tower.type]; if (!definition.damage || tower.type === 'barracks' || tower.hp <= 0) return;
   tower.cooldown = Math.max(0, tower.cooldown - dt * rateAt(tower, relays)); if (tower.cooldown > EPSILON) return;
@@ -771,13 +809,14 @@ function fire(state, tower, dt, relays) {
       previous = current; current = next;
     }
   } else {
-    if (tower.type === 'bolt') hit(state, target, damage);
-    else for (const tile of inRange(state, target, tower.type === 'mortar' ? 1.45 : 1.05)) {
-      if (tower.type === 'frost') tile.slow = 3.8;
-      hit(state, tile, damage * (tile === target ? 1 : .72));
-      if (state.phase !== 'wave') break;
+    if (state.physics) {
+      // Saturated batteries hold fire until the next free flight slot.
+      if (state.physics.shots.length >= state.tiles.length) return;
+      state.physics.shots.push(launchShot(state, tower, target));
+    } else {
+      payload(state, tower.type, target, damage);
+      emitEvent(state, { type: 'shot', fromX: tower.x, fromY: tower.y, x: target.x, y: target.y, towerType: tower.type });
     }
-    emitEvent(state, { type: 'shot', fromX: tower.x, fromY: tower.y, x: target.x, y: target.y, towerType: tower.type });
   }
   tower.cooldown = towerAttackInterval(definition, tower.level);
 }
@@ -804,7 +843,7 @@ function updateSoldier(state, soldier, dt, towersById, relays, routes) {
     }
   }
   if (soldier.waypoint) {
-    const gap = distance(soldier, soldier.waypoint), travel = dt * 1.85;
+    const gap = distance(soldier, soldier.waypoint), travel = dt * (state.physics ? groundSpeed(state, soldier) : 1.85);
     if (gap <= travel + EPSILON) { soldier.x = soldier.cellX = soldier.waypoint.x; soldier.y = soldier.cellY = soldier.waypoint.y; soldier.waypoint = null; }
     else { soldier.x += (soldier.waypoint.x - soldier.x) * travel / gap; soldier.y += (soldier.waypoint.y - soldier.y) * travel / gap; }
   }
@@ -948,6 +987,12 @@ function updateObjective(state, dt) {
   state.objective.holdTime = state.objective.captured ? state.objective.holdTime + dt : 0;
   if (state.objective.holdTime + EPSILON >= state.objective.holdRequired) { state.objective.holdTime = state.objective.holdRequired; state.phase = 'won'; state.winReason = 'capture'; }
 }
+export function setPhysicalCombat(state, enabled) {
+  if (state.phase !== 'build' || typeof enabled !== 'boolean') return failed('Choose the physics rules before defending.');
+  if (enabled) state.physics = { version: 1, shots: [] };
+  else delete state.physics;
+  return { ok: true };
+}
 export function startWave(state) {
   if (state.phase !== 'build') return failed('The expedition is already active or complete.');
   state.phase = 'wave'; state.wave = 1; state.waveTime = 0; return { ok: true };
@@ -998,6 +1043,10 @@ function step(state, dt) {
   // representable instead of corrupting an otherwise valid, resumable game.
   state.coins = Math.min(Number.MAX_VALUE, state.coins + getResourceIncome(state) * dt);
   state.purgeCooldown = roundPulseCooldown(state.purgeCooldown - dt);
+  if (state.physics?.shots.length) {
+    advanceShots(state, dt);
+    if (state.phase !== 'wave') return;
+  }
   // Relays pay in a support phase before combat, independent of build order.
   const support = prepareSupport(state, dt);
   for (const tower of state.towers) {
@@ -1062,7 +1111,11 @@ function step(state, dt) {
       const wall = isWall(tower);
       const exposed = wall ? hasFloodContact(state, tower, 1.1, footing.elevation)
         : isFloodContact(state, footing, footing.elevation);
-      if (exposed) tower.hp = Math.max(0, tower.hp - (wall ? 8 : 13) * state.damageScale * dt);
+      if (exposed) {
+        // Calibrate one metre of liquid against a single face to ordinary wear.
+        const wear = wall && state.physics ? Math.min(3, .5 + wallLoad(state, tower) / 19613.3) : 1;
+        tower.hp = Math.max(0, tower.hp - (wall ? 8 : 13) * wear * state.damageScale * dt);
+      }
     }
     if (tower.hp <= 0) (dead ??= new Set()).add(tower.id);
   }
@@ -1121,6 +1174,7 @@ export function tick(state, seconds) {
     coverage = step(state, dt);
     remaining -= dt;
   }
+  if (state.physics && state.phase !== 'wave') state.physics.shots.length = 0;
   return coverage;
 }
 
@@ -1202,7 +1256,7 @@ export function validateState(state) {
   return !!state && state.schema === 1 && state.width === WIDTH && state.height === HEIGHT
     && Number.isInteger(state.level) && state.level >= 1 && state.level <= 100
     && ['campaign', 'tutorial', 'replay', 'expedition'].includes(state.mode) && ['build', 'wave', 'won', 'lost'].includes(state.phase)
-    && missionValid && validExpeditionState(state) && safeTimerSchedule(state) && validDefeatCounters(state) && safeGenerationSchedule(state)
+    && validPhysics(state, TOWER_TYPES) && missionValid && validExpeditionState(state) && safeTimerSchedule(state) && validDefeatCounters(state) && safeGenerationSchedule(state)
     && validStateTiles(state.tiles)
     && gridPoint(state.core) && finite(state.core, ['hp', 'maxHp']) && state.core.maxHp === 1000 && gridPoint(state.flood) && state.flood.maxHp === 1000
     && finite(state.flood, ['hp', 'maxHp', 'baseGeneration', 'expansionPoints', 'growthMultiplier', 'growthStep', 'nextGrowthAt'])
