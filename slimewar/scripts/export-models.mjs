@@ -1,10 +1,10 @@
 // Export the live meshes as independent, self-contained glTF 2.0 binaries.
 import { lstat, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { MODEL_NAMES, modelFor } from '../src/models.js';
+import { MODEL_NAMES, modelFor, materialFor } from '../src/models.js';
 
 const yUp = ([x, y, z]) => [x, z, -y].map(Math.fround);
-const stride = 24; // Interleaved position and flat normal, six Float32 values.
+const stride = 24; // Interleaved position and shading normal, six Float32 values.
 
 function material(color) {
   if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Expected an sRGB model color');
@@ -13,7 +13,7 @@ function material(color) {
     return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
   });
   return { name: color, pbrMetallicRoughness: {
-    baseColorFactor: [...linear, 1], metallicFactor: 0, roughnessFactor: .68,
+    baseColorFactor: [...linear, 1], ...materialFor(color),
   } };
 }
 
@@ -30,11 +30,11 @@ export function modelGlb(type) {
   const { triangles } = modelFor(type), name = MODEL_NAMES[type];
   const groups = new Map(), ids = new Map(), vertices = [];
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (const { a, b, c, normal, color } of triangles) {
+  for (const { a, b, c, normal, normals, color } of triangles) {
     if (!groups.has(color)) groups.set(color, []);
-    const n = yUp(normal);
-    if (!(Math.abs(Math.hypot(...n) - 1) < 1e-5)) throw new Error('Invalid face normal');
-    for (const point of [a, b, c]) {
+    for (const [index, point] of [a, b, c].entries()) {
+      const n = yUp(normals?.[index] ?? normal);
+      if (!(Math.abs(Math.hypot(...n) - 1) < 1e-5)) throw new Error('Invalid shading normal');
       const vertex = [...yUp(point), ...n], key = vertex.join(',');
       if (!ids.has(key)) {
         if (!vertex.every(Number.isFinite)) throw new Error('Invalid vertex');

@@ -84,7 +84,15 @@ function mortar(m) {
 function barracks(m) {
   m.box([0, 0, .11], [1.64, 1.36, .22], rim);
   m.box([0, 0, .59], [1.45, 1.15, .76], stone);
-  m.box([0, -.68, .17], [.81, .34, .28], steel);
+  for (let step = 0; step < 3; step++) {
+    m.box([0, -.71 + step * .065, .055 + step * .1],
+      [.94 - step * .08, .46 - step * .11, .11], step === 0 ? steel : rim);
+  }
+  for (const y of [-.68, .68]) {
+    for (const side of sides) {
+      m.rod([0, y, 1.7], [side * .845, y, 1.052], .045, .049, brass, 6);
+    }
+  }
   m.box([0, -.595, .58], [.51, .065, .7], bark);
   for (const s of sides) {
     m.box([s * .12, -.63, .58], [.2, .06, .51], wood);
@@ -93,6 +101,8 @@ function barracks(m) {
       m.box([s * .68, t * .54, .62], [.12, .15, .84], bark);
       m.box([s * .729, t * .21, .6], [.03, .28, .39], steel);
       m.box([s * .746, t * .21, .6], [.02, .17, .27], gold);
+      m.box([s * .758, t * .21, .6], [.02, .2, .032], bark);
+      m.box([s * .758, t * .21, .6], [.02, .028, .29], bark);
     }
     m.box([s * .46, -.585, .6], [.2, .055, .31], enamel);
     const y = s * .58;
@@ -101,6 +111,11 @@ function barracks(m) {
     // Each overlapping course of shingles is a separate solid strip.
     for (let i = 0; i < 4; i++) {
       const x = s * (.84 - i * .21), z = 1.06 + i * .16;
+      // Offset seams on alternate courses, following the slope of the roof.
+      for (let j = -2; j <= 2; j++) {
+        const y = .26 * j + (i % 2 ? .064 : -.064);
+        m.rod([x, y, z], [x - s * .214, y, z + .154], .014, .014, steel, 4);
+      }
       const a = [x, -.72, z], b = [x - s * .25, -.72, z + .18];
       const c = [b[0], .72, b[2]], d = [x, .72, z];
       const strip = s === 1 ? [a, d, c, b] : [a, b, c, d];
@@ -113,6 +128,17 @@ function barracks(m) {
       m.face(bottom.reverse(), steel);
     }
   }
+  // Cross braces frame the rear window under the gable.
+  for (const side of sides) {
+    m.rod([side * .61, .584, .26], [side * .23, .584, .93], .048, .048, bark, 6);
+  }
+  m.box([0, .587, .628], [.43, .065, .435], bark);
+  m.box([0, .622, .628], [.31, .036, .33], gold);
+  m.box([0, .65, .628], [.041, .026, .36], bark);
+  m.box([0, .65, .628], [.34, .026, .041], bark);
+  m.box([0, .645, .411], [.5, .13, .082], oak);
+  m.rod([0, .57, 1.215], [0, .61, 1.215], .15, .15, bark, 8);
+  m.rod([0, .61, 1.215], [0, .63, 1.215], .104, .104, gold, 8);
   m.box([0, 0, 1.71], [.13, 1.52, .12], brass);
   m.box([0, -.6, 1.18], [.76, .08, .16], steel);
   for (let i = -2; i <= 2; i++) m.box([i * .145, -.65, 1.18], [.08, .03, .09], gold);
@@ -130,6 +156,11 @@ function foundry(m) {
     m.post(s * .43, .32, 1.6, 1.72, .19, .19, brass, 8);
     m.post(s * .43, .32, 1.72, 1.74, .13, .13, iron, 8);
   }
+  m.box([0, .49, .842], [.62, .055, .48], iron);
+  for (const z of [.71, .84, .97]) {
+    m.box([0, .52, z], [.5, .028, .066], '#ff6c26');
+    m.box([0, .544, z + .042], [.54, .077, .044], rim);
+  }
   const forge = barrel(m, [0, 0, .86], [0, -1, 0]);
   forge(.47, .55, .35, .34, brass);
   forge(.55, .58, .28, .28, iron);
@@ -144,6 +175,10 @@ function foundry(m) {
 function terrainWorks(m) {
   footing(m, brass);
   m.box([-.28, 0, .72], [.72, .81, .54], steel);
+  for (const x of [-.46, -.28, -.1]) {
+    m.box([x, .413, .718], [.109, .046, .249], iron);
+    m.box([x, .439, .718], [.061, .025, .186], brass);
+  }
   m.box([-.28, -.42, .74], [.39, .04, .28], cyan);
   m.box([-.28, 0, 1], [.81, .92, .1], brass);
   for (const s of sides) {

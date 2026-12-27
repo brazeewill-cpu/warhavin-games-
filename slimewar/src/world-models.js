@@ -17,15 +17,35 @@ function citadel(m) {
     m.post(x, y, .12, .72, .247, .205, '#bba580', 8);
     m.post(x, y, .72, .81, .25, .25, stone, 8);
     m.post(x, y, .81, .88, .27, .27, steel, 8);
+    m.post(x, y, .85, .9, .276, .271, brass, 8);
     m.post(x, y, .88, 1.18, .27, .06, enamel, 8);
     m.post(x, y, 1.18, 1.31, .068, 0, gold, 8);
     for (const axis of [-1, 1]) m.box([x, y + axis * .217, .49], [.059, .033, .2], iron);
     m.box([x + Math.sign(x) * .217, y, .49], [.033, .059, .2], iron);
   }
+  // Reinforced gate and stepped threshold, with a keystone at the lintel.
+  m.box([0, -.957, .043], [.52, .22, .086], '#bba580');
+  m.box([0, -.944, .104], [.43, .13, .054], stone);
+  for (const side of [-1, 1]) {
+    m.box([side * .207, -.884, .275], [.084, .1, .55], brass);
+    m.box([side * .207, -.89, .51], [.13, .132, .11], stone);
+    for (const y of [-.14, .14]) {
+      m.box([side * .837, y, .323], [.083, .118, .205], steel);
+      m.box([side * .88, y, .329], [.025, .054, .127], gold);
+    }
+  }
+  m.rod([0, -.886, .539], [0, -.984, .539], .118, .087, gold, 4);
+  m.rod([0, -.984, .539], [0, -1.021, .539], .063, .029, jade, 4);
   m.box([0, -.821, .29], [.46, .14, .58], steel);
   m.box([0, -.891, .218], [.29, .04, .436], iron);
   for (const x of [-.15, 0, .15]) m.box([x, -.92, .23], [.025, .042, .46], brass);
   m.box([0, -.91, .465], [.4, .05, .056], gold);
+
+  // A hanging pennant identifies the keep on the reverse side.
+  m.box([0, .863, .352], [.371, .061, .404], enamel);
+  m.rod([-.242, .886, .545], [.242, .886, .545], .038, .038, gold, 8);
+  m.rod([0, .889, .353], [0, .917, .353], .138, .109, gold, 4);
+  m.rod([0, .917, .353], [0, .948, .353], .085, 0, jade, 4);
 
   // A two-tone faceted crystal with one high-lustre edge.
   for (let i = 0; i < 8; i++) {
@@ -39,11 +59,11 @@ function citadel(m) {
 function ooze(m, boss) {
   const rind = '#66a52f', gel = '#a7e643', light = '#dcff75', eye = '#172830';
   const h = boss ? .74 : .55;
-  m.ball([0, 0, h], [.81, .74, h], gel, 12, 8);
+  m.ball([0, 0, h], [.81, .74, h], gel, 22, 14);
   // Overlapping lobes form a puddle around the base.
   for (let i = 0; i < 7; i++) {
     const a = i * turn / 7, size = i % 2 ? .24 : .31;
-    m.ball([.62 * Math.cos(a), .58 * Math.sin(a), .16], [size, size, .16], i % 2 ? gel : rind, 7, 4);
+    m.ball([.62 * Math.cos(a), .58 * Math.sin(a), .16], [size, size, .16], i % 2 ? gel : rind, 10, 6);
   }
   for (const side of [-1, 1]) {
     m.ball([side * .303, -.634, h * 1.28], [.102, .08, .153], eye, 8, 5);
@@ -64,6 +84,10 @@ function ooze(m, boss) {
       const a = i * turn / 5, x = Math.sin(a), y = -Math.cos(a);
       const tip = [.58 * x, .035 + .58 * y, i === 0 ? 2.075 : 1.93];
       m.rod([.354 * x, .035 + .354 * y, 1.54], tip, .193, .052, gel, 6);
+      // Dark sockets and pointed amber seeds make the crown legible from behind.
+      const socket = r => [r * x, .035 + r * y, 1.556];
+      m.rod(socket(.51), socket(.6), .129, .104, '#3b7028', 4);
+      m.rod(socket(.6), socket(.67), .081, 0, '#ffa42c', 4);
       m.ball(tip, [.093, .093, .11], light, 6, 4);
     }
   } else {
@@ -128,7 +152,12 @@ function guard(m) {
     m.box([side * .143, -.383, 1.225], [.064, .052, .132], '#b3fff1', side * .25);
     m.box([side * .334, -.183, 1.19], [.102, .264, .331], steel, side * .4);
   }
-  m.ball([0, 0, 1.396], [.454, .437, .34], '#477884', 10, 6);
+  m.ball([0, 0, 1.396], [.454, .437, .34], '#477884', 16, 10);
+  // Raised crest running from the visor to the nape.
+  for (let i = 0; i < 10; i++) {
+    const at = a => [0, -.433 * Math.cos(a), 1.396 + .34 * Math.sin(a)];
+    m.rod(at(i * Math.PI / 10), at((i + 1) * Math.PI / 10), .039, .039, brass, 6);
+  }
   m.post(0, 0, 1.337, 1.4, .492, .483, gold, 12);
   m.box([0, -.403, 1.286], [.071, .067, .238], brass);
   m.rod([0, -.072, 1.674], [0, .06, 1.92], .084, .12, '#ff8f38', 7);
@@ -143,6 +172,12 @@ function guard(m) {
   const shield = (back, front, r, color) => m.rod([.412, back, .683], [.412, front, .683], r, r, color, 12);
   shield(-.302, -.39, .391, brass);
   shield(-.39, -.416, .333, enamel);
+  for (let i = 0; i < 8; i++) {
+    const a = turn * i / 8;
+    const at = (r, y) => [.412 + r * Math.cos(a), y, .683 + r * Math.sin(a)];
+    m.rod(at(.359, -.385), at(.359, -.409), .024, .017, gold, 6);
+    if (i % 2 === 0) m.rod(at(.162, -.419), at(.295, -.419), .048, 0, brass, 4);
+  }
   shield(-.416, -.447, .178, gold);
   m.ball([.412, -.45, .683], [.141, .07, .148], jade, 6, 4);
 }

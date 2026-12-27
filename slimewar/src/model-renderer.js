@@ -1,4 +1,4 @@
-import { modelFor } from './models.js';
+import { modelFor, materialFor } from './models.js';
 
 // Orthographic software rasterizer. Depth testing lets the same intersecting
 // parts render correctly from every angle, including on WebViews without WebGL.
@@ -13,6 +13,32 @@ export function createModelSurface(canvas) {
     const scale=size*.46/Math.max(radius,Math.hypot(radius,(height-base)/2));
     const cx=Math.cos(yaw),sx=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     pixels.fill(0);depth.fill(-Infinity);
+    // Normalized half vector keeps highlights stable when orbiting.
+    const halfLength=Math.hypot(.52,.43+cp,.74+sp);
+    function shade([nx,ny,nz],color) {
+      const rgb=parseInt(color.slice(1),16);
+      const {metallicFactor:metal,roughnessFactor:rough}=materialFor(color);
+      const side=nx*cx+ny*sx, back=ny*cx-nx*sx;
+      const key=Math.max(0,-.52*side-.43*back+.74*nz);
+      const rim=Math.max(0,.72*side+.58*back+.38*nz)**3;
+      const half=Math.max(0,(key+nz*sp-back*cp)/halfLength);
+      const gloss=(1-rough)**2;
+      const shine=(8+124*gloss+42*metal)*half**(6+28*gloss);
+      const light=.52+.14*nz+.51*key+(.33+metal*.32)*rim;
+      return [(rgb>>16)*light+shine, ((rgb>>8)&255)*light+shine,
+        (rgb&255)*(light+.12*(1-key))+shine+12*rim];
+    }
+    // Instances only translate and scale. Share lighting across their
+    // identical vertices for this camera angle, never across frames.
+    const lit = new Map();
+    function colorAt(normal, color) {
+      let result = lit.get(normal);
+      if (result?.color !== color) {
+        result={color, rgb:shade(normal,color)};
+        lit.set(normal,result);
+      }
+      return result.rgb;
+    }
     function meshPass(triangles,[ox,oy,oz],factor){
       function project([a,b,c]){
         const x=a*factor+ox,y=b*factor+oy,z=c*factor+oz;
@@ -20,7 +46,7 @@ export function createModelSurface(canvas) {
         return [size/2+scale*(x*cx+y*sx),size/2-scale*(sp*back+cp*(z-center)),sp*(z-center)-cp*back];
       }
       for(const triangle of triangles){
-        const [nx,ny,nz]=triangle.normal,side=nx*cx+ny*sx,back=ny*cx-nx*sx;
+        const [nx,ny,nz]=triangle.normal,back=ny*cx-nx*sx;
         const facing=nz*sp-back*cp;
         if(facing<=0)continue;
         const [x,y,z]=project(triangle.a),[bx,by,bz]=project(triangle.b),[cx2,cy2,cz]=project(triangle.c);
@@ -28,13 +54,10 @@ export function createModelSurface(canvas) {
         if(area>=-1e-6)continue;
         const x0=Math.max(0,Math.floor(Math.min(x,bx,cx2))),x1=Math.min(size-1,Math.ceil(Math.max(x,bx,cx2)));
         const y0=Math.max(0,Math.floor(Math.min(y,by,cy2))),y1=Math.min(size-1,Math.ceil(Math.max(y,by,cy2)));
-        // A warm key from the left, cool skylight and a narrow rim light.
-        const key=Math.max(0,-.52*side-.43*back+.74*nz);
-        const rim=Math.max(0,.72*side+.58*back+.38*nz)**3;
-        const shine=32*Math.max(0,(key+facing)*.53)**14;
-        const light=.62+.12*nz+.48*key+.27*rim;
-        const rgb=parseInt(triangle.color.slice(1),16);
-        const r=(rgb>>16)*light+shine,g=((rgb>>8)&255)*light+shine,b=(rgb&255)*(light+.09*(1-key))+shine+8*rim;
+        const {normals,color}=triangle;
+        const a=normals?colorAt(normals[0],color):shade(triangle.normal,color);
+        const b=normals?colorAt(normals[1],color):a;
+        const c=normals?colorAt(normals[2],color):a;
         for(let j=y0;j<=y1;j++){
           let u=((x0+.5-x)*ey-(j+.5-y)*ex)/area,v=((j+.5-y)*dx-(x0+.5-x)*dy)/area;
           for(let i=x0,index=j*size+x0;i<=x1;i++,index++,u+=ey/area,v-=dy/area){
@@ -43,7 +66,8 @@ export function createModelSurface(canvas) {
             if(distance<=depth[index])continue;
             depth[index]=distance;
             const offset=index*4;
-            pixels[offset]=r;pixels[offset+1]=g;pixels[offset+2]=b;pixels[offset+3]=255;
+            for(let k=0;k<3;k++) pixels[offset+k]=a[k]+u*(b[k]-a[k])+v*(c[k]-a[k]);
+            pixels[offset+3]=255;
           }
         }
       }

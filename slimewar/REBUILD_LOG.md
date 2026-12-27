@@ -6072,3 +6072,45 @@ navigation on older Android versions and WebView JavaScript.
 Next profile frame time and memory while orbiting dense sectors and
 switching model views on small screens. Android device installation,
 upgrade, sustained play and assistive input still need device coverage.
+
+## 0.90.14 · 3D model quality · 2026-12-27 UTC
+
+Started from 48237ae8132be0232b102ea205f4c4cdb89fe58b, the verified
+0.90.13 development checkout. The corresponding GitHub review parent
+is 69e9541384cb82d5b407bcdefe06d8d2345bbd5a. The stable 0.88.0 pointer
+remains separate. Work is isolated on gameplay/sculpt.
+
+- 9500328 adds shared ellipsoid normals, material finishes and beveled
+  edges. 22c3957 adds architectural detail, guard armor and crown
+  settings. The 19 meshes grew from 15,482 to 22,046 triangles.
+- 84d83a414fd9fabbcb69866018665f97e8251e37 is the final game runtime.
+  Reusing curved vertex lighting within one frame matched all 60
+  uncached RGBA comparisons (19 models and one fully wet sector at
+  three angles). In one alternating Node CPU sample of 32 warmed
+  400-pixel draws per version, median dense sector cost fell from
+  46.8 to 31.3 ms against the uncached new geometry. The older, simpler
+  models were faster in a separate run. Timings under concurrent builds
+  are noisy and exclude canvas upload. Profile on phones next.
+- 6ec561a adds an independent Blender check. Blender 4.3.2 imported
+  all GLBs without repairs. The optional studio generator builds an
+  editable scene with grouped assets, an orthographic camera and three
+  lights. The scene reopened with 19 assets. Denoising is off for
+  compatibility with Blender builds without OpenImageDenoise.
+
+Node 24.22.1 and npm 11.9.0 passed validation with 675 tests in 71
+files. The 41 web files total 599,756 bytes (+6,402). The extracted
+192,154-byte ZIP launched at the default localhost URL. Eight launcher
+checks passed. Chromium upgraded cache 112 to 113 and recovered the
+auto checkpoint and manual save offline with unchanged Flood coverage.
+
+Eight browser smoke and five 3D/physics checks passed in Chromium,
+including the 320px gallery, keyboard and touch orbit, paused shots and
+reload. The optional studio rendered successfully in Cycles after
+spacing the rows to avoid overlaps. Model ZIP size is 272,936 bytes.
+
+Android debug build 109 (3,478,907 bytes) matched the site and prior
+debug certificate. Ten Android tooling tests and three JVM tests passed.
+Lint reported zero errors and two existing warnings for the back
+callback and WebView JavaScript. Device installation, upgrade, thermal
+behavior and sustained orbit performance remain unverified. No game
+rules or scheduling configuration changed.

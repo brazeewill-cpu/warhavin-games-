@@ -16,7 +16,20 @@ const unit = v => { const length=Math.hypot(...v); return v.map(n=>n/length); };
 const difference = (a,b) => a.map((v,i)=>v-b[i]);
 const circle = (sides,point) => Array.from({length:sides},(_,i)=>point(i*2*Math.PI/sides));
 
-export function builder(triangles) {
+// The two palettes share finishes across the software renderer and glTF.
+const finishes = new Map();
+function finish(colors, metallicFactor, roughnessFactor) {
+  const surface = Object.freeze({ metallicFactor, roughnessFactor });
+  for (const color of colors) finishes.set(color, surface);
+}
+finish(['#d89643','#ffcf65','#e7a343','#ffdc7a'], .76, .3);
+finish(['#254755','#254451','#477884','#527681','#172e3e','#142b3b'], .59, .43);
+finish(['#36dfae','#78ffd0','#ddfff0','#089e8a','#14c7a0','#53e8ff','#e3ffff','#172830'], 0, .16);
+finish(['#66a52f','#a7e643','#dcff75','#11716e','#168578','#5caeca'], 0, .26);
+const matte = Object.freeze({ metallicFactor: 0, roughnessFactor: .8 });
+export const materialFor = color => finishes.get(color) ?? matte;
+
+export function builder(triangles, bevel = false) {
   function face(points,color) {
     const [a]=points;
     for(let i=2;i<points.length;i++){
@@ -42,6 +55,23 @@ export function builder(triangles) {
   }
   function box([x,y,z],[w,d,h],color,yaw=0) {
     const cos=Math.cos(yaw),sin=Math.sin(yaw);
+    // Preserve the footprint and top height. Leave tiny trims and map tiles square.
+    if (bevel && Math.min(w,d,h) >= .08) {
+      const cut = Math.min(.055, .19 * Math.min(w,d,h));
+      function profile(height, inset) {
+        const a=w/2-inset, b=d/2-inset, k=cut-inset*.58;
+        return [[-a+k,-b],[a-k,-b],[a,-b+k],[a,b-k],[a-k,b],[-a+k,b],[-a,b-k],[-a,-b+k]]
+          .map(([u,v]) => [x+u*cos-v*sin, y+u*sin+v*cos, height]);
+      }
+      const foot=profile(z-h/2,cut), top=profile(z+h/2,cut);
+      const lower=profile(z-h/2+cut,0), upper=profile(z+h/2-cut,0);
+      band(foot,lower,color);
+      band(lower,upper,color);
+      band(upper,top,color);
+      face(foot.reverse(),color);
+      face(top,color);
+      return;
+    }
     const layer=height=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
       [x+(u*w*cos-v*d*sin)/2,y+(v*d*cos+u*w*sin)/2,height]);
     solid(layer(z-h/2),layer(z+h/2),color);
@@ -55,12 +85,27 @@ export function builder(triangles) {
   }
   function post(x,y,z1,z2,...rest){rod([x,y,z1],[x,y,z2],...rest);}
   function ball([x,y,z],[rx,ry,rz],color,sides=10,rings=6) {
+    const first=triangles.length;
     let low=[[x,y,z-rz]];
     for(let i=1;i<=rings;i++){
       const a=Math.PI*(i/rings-.5),r=Math.cos(a);
       const next=i===rings?[[x,y,z+rz]]:circle(sides,t=>
         [x+rx*r*Math.cos(t),y+ry*r*Math.sin(t),z+rz*Math.sin(a)]);
       band(low,next,color);low=next;
+    }
+    // Gradient of the ellipsoid, shared at seams and poles. Keep the
+    // geometric normal for culling, including on very flattened lobes.
+    const normals = new Map();
+    function gradient(point) {
+      if (!normals.has(point)) {
+        const [a,b,c]=point;
+        normals.set(point,unit([(a-x)/(rx*rx),(b-y)/(ry*ry),(c-z)/(rz*rz)]));
+      }
+      return normals.get(point);
+    }
+    for (let i=first;i<triangles.length;i++) {
+      const t=triangles[i];
+      t.normals=[gradient(t.a),gradient(t.b),gradient(t.c)];
     }
   }
   return {face,box,rod,post,ball};
@@ -70,7 +115,7 @@ export function modelFor(type) {
   if(!Object.hasOwn(MODEL_NAMES,type))throw new RangeError('Unknown model');
   if(!cache.has(type)){
     const triangles=[];
-    (world.has(type)?buildWorld:buildDefense)(builder(triangles),type);
+    (world.has(type)?buildWorld:buildDefense)(builder(triangles,true),type);
     let height=0,base=Infinity,radius=0;
     for(const {a,b,c} of triangles)for(const [x,y,z] of [a,b,c]){
       base=Math.min(base,z); height=Math.max(height,z);radius=Math.max(radius,Math.hypot(x,y));

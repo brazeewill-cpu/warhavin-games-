@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createModelSurface } from '../src/model-renderer.js';
 import { TOWER_TYPES } from '../src/engine.js';
 import { MODEL_NAMES, modelFor } from '../src/models.js';
 import { modelGlb } from '../scripts/export-models.mjs';
@@ -65,7 +66,7 @@ function srgb(value) {
   return Math.round(255 * (value <= .0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - .055));
 }
 
-test('indexed triangles preserve game coordinates, winding, flat normals and palette in Y-up space', () => {
+test('indexed triangles preserve game coordinates, winding, shading normals and palette in Y-up space', () => {
   for (const type of types) {
     const { doc, data } = decode(modelGlb(type));
     const triangles = modelFor(type).triangles;
@@ -81,10 +82,10 @@ test('indexed triangles preserve game coordinates, winding, flat normals and pal
       assert.ok(indices.count > 0 && indices.byteOffset + indices.count * 2 <= view.byteLength);
       const offset = view.byteOffset + indices.byteOffset;
       let i = 0;
-      for (const { a, b, c, normal } of expected) {
-        for (const point of [a, b, c]) {
+      for (const { a, b, c, normal, normals } of expected) {
+        for (const [index, point] of [a, b, c].entries()) {
           const id = data.readUInt16LE(offset + 2 * i++);
-          for (const [attribute, vector] of [['POSITION', point], ['NORMAL', normal]]) {
+          for (const [attribute, vector] of [['POSITION', point], ['NORMAL', normals?.[index] ?? normal]]) {
             const accessor = doc.accessors[primitive.attributes[attribute]];
             assert.equal(accessor.componentType, 5126);
             assert.ok(id < accessor.count);
@@ -99,4 +100,49 @@ test('indexed triangles preserve game coordinates, winding, flat normals and pal
     }
     assert.equal(total, triangles.length);
   }
+});
+
+test('gel has continuous outward normals while brass and stone retain hard edges and distinct finishes', () => {
+  const gel = modelFor('slime').triangles.filter(t => t.color === '#a7e643');
+  assert.ok(gel.length);
+  const seen = new Map();
+  for (const { a, b, c, normals, normal } of gel) {
+    for (const [i, point] of [a, b, c].entries()) {
+      const n = normals[i];
+      assert.ok(Math.abs(Math.hypot(...n) - 1) < 1e-6);
+      assert.ok(n.reduce((sum, value, j) => sum + value * normal[j], 0) > 0);
+      if (seen.has(point)) assert.deepEqual(n, seen.get(point));
+      seen.set(point, n);
+    }
+  }
+  assert.ok(seen.size < gel.length);
+  const finish = (type, color) => decode(modelGlb(type)).doc.materials.find(m => m.name === color).pbrMetallicRoughness;
+  const brass = finish('home', '#d89643'), stone = finish('home', '#e8dbb9');
+  assert.ok(brass.metallicFactor > stone.metallicFactor);
+  assert.ok(finish('slime', '#a7e643').roughnessFactor < stone.roughnessFactor);
+  assert.ok(modelFor('home').triangles.every(t => !t.normals));
+});
+
+test('shared Flood lighting matches independent normals after orbit and reset', () => {
+  const mesh = modelFor('slime');
+  const independent = { triangles: mesh.triangles.map(t => ({
+    ...t, normals: t.normals?.map(n => [...n]),
+  })) };
+  let frame;
+  const surface = createModelSurface({ width: 128, getContext: () => ({
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: image => { frame = image.data.slice(); },
+  }) });
+  function render(model, yaw) {
+    const instances = [-1, 1].map(x => ({ mesh: model, origin: [x, 0, 0], scale: 1 }));
+    surface({ ...mesh, radius: 2, triangles: [], instances }, yaw, .46);
+    return frame;
+  }
+  const front = render(mesh, .2);
+  assert.ok(front.some(Boolean));
+  assert.deepEqual(front, render(independent, .2));
+  const back = render(mesh, 3.4);
+  assert.notDeepEqual(front, back);
+  assert.deepEqual(back, render(independent, 3.4));
+  assert.deepEqual(front, render(mesh, .2));
 });

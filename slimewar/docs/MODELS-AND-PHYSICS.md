@@ -81,10 +81,16 @@ classic rules. Use this release or newer to resume physical battles.
 
 ## Models and verification
 
-The 19 original meshes use 15,482 triangles in total. The board, sector
+The 19 original meshes use 22,046 triangles in total. The board, sector
 viewer and exporter use the same Z-up source geometry. The interactive
 turntable uses a depth buffer and only repaints on input. Its software
 renderer works offline without an external 3D engine.
+
+Ellipsoids use shared gradient normals. Metal fittings, crystal, gel and
+matte surfaces have distinct roughness and metallic values. The game
+interpolates vertex lighting for curves and retains flat shading for
+cut faces. GLB viewers use their own lights and PBR shaders. Model boxes
+at least 0.08 units thick have chamfered edges. Sector tiles stay square.
 
 Run these commands from the checkout with the README toolchain.
 
@@ -96,6 +102,26 @@ node scripts/audit-campaign-progression.mjs --physics --strategy breach --levels
 ```
 
 The exporter writes 19 self-contained Y-up glTF 2.0 binary files to
-`release/models/`. Each has flat normals, indexed geometry and material
+`release/models/`. Each has indexed geometry, surface normals and material
 colors. Open the GLBs in Blender or another glTF editor. They are separate
 from the playable ZIP to avoid shipping redundant geometry.
+
+For an optional independent import check after export, use Blender 4.3.2
+in a fresh background process. The check rejects models that need repairs,
+collapsed faces and missing materials. It does not save a scene.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/check-models-blender.py
+```
+
+To inspect all 19 assets together, run this command after export.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/model-studio.py
+```
+
+Open `release/slimewar-studio.blend` in Blender. Each mesh is a separate
+asset grouped by role. The studio collection holds the camera and three
+area lights. Use F12 to render the arrangement. Move an existing studio
+file before regenerating it. Edits to the scene stay in Blender and do
+not modify the procedural game models.
