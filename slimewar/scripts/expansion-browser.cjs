@@ -744,7 +744,7 @@ async function run() {
         });
         assert.match(result.text,/Pulse hit no Flood/);
         assert.equal(result.opacity,'1');
-        assert.equal(await page.locator('body.manual-pulse').count(),0);
+        assert.equal(await page.locator('body.aiming-pulse').count(),0);
         assert.equal(await page.locator('#pulse-preview-status').isVisible(),false);
         await idle(page);
         assert.equal((await saved(page)).purgeCooldown,25);

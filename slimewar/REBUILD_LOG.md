@@ -5972,3 +5972,33 @@ All 35 Chromium cases passed, comprising eight smoke checks, 19 input
 cases, five focused expansion tests, two planning tests and the touch
 construction tutorial. Next check other paused scouting views on short
 screens, starting with the capture flag and guided pulse.
+
+## 0.90.11 · Capture scouting and guided pulses · 2026-12-27 UTC
+
+Started from 0a996f0163332b0e548b76780219ee3384b4c469 on the verified
+0.90.10 review line. Runtime and browser regression 3857841504007f7c941166f7d2bc85c25bb6c27c,
+build metadata d6487ea17ff1607cc1a321dfdd272c1b9efa1eb6.
+
+With large text on a 320 × 568 phone, capture scouting put the bottom
+of Resume at CSS pixel 615. After fixing this, the live flag pulse text
+still ended near pixel 573. Capture and flag pulse scouting now share
+the compact placement layout. Live guided pulses reserve caption space
+and follow the flag when rotating with the map in view. The regression
+checks the visible tile and Resume before scrolling, preserves the paused
+battle and casts by screen coordinate after rotating to 568 × 320.
+
+The seed 73491 breach audit won 100 missions with identical recorded
+results to 0.90.10. Validation passed 656 Node tests. Eight launcher
+tests passed and the extracted 169,470-byte ZIP served the default URL.
+Chromium upgraded cache 109 to 110 and restored automatic and manual
+saves offline with unchanged Flood coverage.
+
+The Android 106 debug APK is 3,453,545 bytes with the same debug
+certificate and all 34 runtime files verified. Ten tooling and three
+JVM tests passed. Lint retained two warnings about back navigation
+on older Android versions and WebView JavaScript. Physical device
+installation, rotation and assistive input remain unverified.
+
+All 58 Chromium scenarios passed across inspection (24), input (19),
+smoke (8) and focused expansion checks (7). Next check paused attack
+target and Barracks rally previews on short screens with large text.

@@ -338,7 +338,7 @@ async function run(){
     const before=await battleDigest(page);await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await frame(page);await idle(page);assert.equal((await stats(page)).inspection.enabled,false);await inspect(page);await focus(page,'source');const source=await report(page,fixture.flood);assert.equal(source.nodeHealth.hp,640);await jump(page,{x:20,y:20});const item=await report(page,{x:20,y:20});assert.equal(item.flood.depth,18);assert.equal(await battleDigest(page),before);return{offlineReload:true,inspectionModuleCached:true,actualSourceHp:source.nodeHealth.hp,battleUnchanged:true};
    },{offline:true});
   }
-  assert.equal(results.length,baseline?1:23);await fs.writeFile(path.join(output,baseline?'baseline.json':'results.json'),JSON.stringify({browser:await browser.version(),root,baseline,results},null,2)+'\n');
+  assert.equal(results.length,baseline?1:24);await fs.writeFile(path.join(output,baseline?'baseline.json':'results.json'),JSON.stringify({browser:await browser.version(),root,baseline,results},null,2)+'\n');
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 }
 run().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

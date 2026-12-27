@@ -3,6 +3,60 @@ const assert = require('node:assert/strict');
 
 module.exports = async function flagRecovery({ scenario, seed, stats, saved, battleDigest, frame, idle, pause, openZone, tapPoint }) {
   const small = { mobile: true, viewport: { width: 320, height: 568 } };
+  await scenario('capture scouting and guided pulse stay usable across phone rotation', async page => {
+    const { neutral } = await seed(page, { wave: true, contested: true, largeText: true });
+    const before = await battleDigest(page);
+    async function checkTarget(point, live = false) {
+      await frame(page);
+      const runtime = await stats(page);
+      assert.deepEqual(runtime.cursor, point);
+      assert.equal(runtime.paused, !live);
+      // Measure before a Playwright action can scroll a hidden control into view.
+      const layout = await page.evaluate(async ({ point, camera, live }) => {
+        const { createCamera, worldToScreen } = await import('./src/camera.js');
+        const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+        const map = bounds('#battlefield'), resume = bounds('#resume-button');
+        const local = worldToScreen({ ...createCamera(200, 100), ...camera, viewportWidth: map.width, viewportHeight: map.height },
+          { x: point.x + .5, y: point.y + .5 });
+        const hit = (x, y) => document.elementFromPoint(x, y)?.id;
+        return {
+          bar: bounds('.battle-bar').bottom, top: map.top, height: map.height,
+          x: map.left + local.x, y: map.top + local.y,
+          target: hit(map.left + local.x, map.top + local.y),
+          guidance: bounds(live ? '#pulse-preview-status' : '#scout-guidance').bottom,
+          resume: hit(resume.left + resume.width / 2, resume.top + resume.height / 2),
+          bottom: resume.bottom, screen: innerHeight,
+        };
+      }, { point, camera: runtime.camera, live });
+      assert.ok(layout.top >= layout.bar - 1 && layout.height >= 56 && layout.target === 'battlefield'
+        && layout.guidance > 0 && layout.guidance <= layout.screen
+        && (live || (layout.resume === 'resume-button' && layout.bottom <= layout.screen)), JSON.stringify(layout));
+      return layout;
+    }
+    const landscape = { width: 568, height: 320 };
+    const flood = { x: neutral.x - 1, y: neutral.y };
+    const cells = await openZone(page, /Contested/);
+    await cells.nth(3).tap();
+    await checkTarget(flood);
+    await page.setViewportSize(landscape);
+    await checkTarget(flood);
+    await openZone(page, /Contested/);
+    await page.locator('#flag-pulse').tap();
+    await checkTarget(neutral);
+    await page.setViewportSize(small.viewport);
+    await checkTarget(neutral);
+    assert.equal(await battleDigest(page), before);
+    await page.locator('#resume-button').tap();
+    await checkTarget(neutral, true);
+    await page.setViewportSize(landscape);
+    const target = await checkTarget(neutral, true);
+    await page.touchscreen.tap(target.x, target.y);
+    await frame(page);
+    await pause(page);
+    assert.ok((await saved(page)).purgeCooldown > 0);
+    return { rotatedCapture: true, rotatedPulse: true, liveCast: true };
+  }, small);
+
   await scenario('flag pulse requires a live on-flag tap and ignores off-target input', async page => {
     const { neutral, core } = await seed(page, {
       wave: true, contested: true, largeText: true, highContrast: true,

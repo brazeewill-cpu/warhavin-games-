@@ -303,6 +303,7 @@ async function periodicCheckpoint(simulating){
 function pause(value=!paused){
   if(faulted)return;
   const restoreFocus=!value&&scoutPreview&&document.activeElement===$('#resume-button');
+  const returningFlag=!value&&scoutPreview?.type==='flag-pulse';
   const returningWard=!value&&isBuildPreviewFocus(scoutPreview?.type)&&currentWardPlan();
   if(paused!==!!value){
     commandPanelEpoch++;battleFrameReady=false;
@@ -312,15 +313,16 @@ function pause(value=!paused){
   paused=!!value;setRallyMapPicker();cancelViewInput();
   if(!paused)setScoutPreview();
   if(restoreFocus)canvas.focus({preventScroll:true});
-  if(returningWard&&canAimWard()){
+  if((returningWard&&canAimWard())||(returningFlag&&canAimPulse())){
     // Restore the compact caption before positioning the map. The scout
     // instructions and Resume button can be taller than the viewport.
-    refreshWardPreview();
+    if(returningFlag)refreshPulsePreview();else refreshWardPreview();
     canvas.scrollIntoView({block:'center',behavior:'instant'});
   }
   update();void checkpoint(true);
 }
 function isBuildPreviewFocus(type){return type==='nearby-build-site'||type==='staged-build-site';}
+function needsCompactScout(type){return isBuildPreviewFocus(type)||type==='capture-zone'||type==='flag-pulse';}
 function clearSupplyReview(){
   if(!supplyReviewDraft)return;
   supplyReviewDraft=null;
@@ -492,7 +494,7 @@ function setScoutPreview(target=null){
   scoutPreview=target;
   $('#pause-overlay').classList.toggle('scout-preview',!!target);
   const placement=isBuildPreviewFocus(target?.type);
-  canvas.closest('.battlefield-frame').classList.toggle('placement-scout',placement);
+  canvas.closest('.battlefield-frame').classList.toggle('compact-scout',needsCompactScout(target?.type));
   if(placement)setAimLayout('aiming-ward',false);
   geometryDirty=true;
   $('#scout-target').hidden=$('#scout-guidance').hidden=!target;
@@ -933,10 +935,10 @@ function targetInView(point){
 }
 window.addEventListener('resize',()=>{
   const proposal=currentWardPlan(),reviewing=reviewingWard(proposal);
-  const scouting=paused&&isBuildPreviewFocus(scoutPreview?.type);
-  const aiming=scouting||reviewing||(pulseMode==='manual'&&canAimPulse())||canAimWard();
+  const scouting=paused&&needsCompactScout(scoutPreview?.type);
+  const aiming=scouting||reviewing||canAimPulse()||canAimWard();
   // A suggested site may be a different tile from the blocked draft.
-  const tile=scouting?scoutPreview:aiming&&(proposal||view.hover);
+  const tile=scouting?scoutPreview:aiming&&(pulseMode==='flag'?state.neutral:proposal||view.hover);
   const point=tile&&{x:tile.x+.5,y:tile.y+.5};
   const visibleTarget=point&&targetInView(point);
   resizeBattlefield();
@@ -998,7 +1000,7 @@ function refreshPulsePreview(){
   }else if(pulsePreviewKey.length){pulsePreviewKey=[];view.pulsePreview=null;}
   if(status.hidden===aiming)status.hidden=!aiming;
   const manual=aiming&&pulseMode==='manual';
-  setAimLayout('manual-pulse',manual);
+  setAimLayout('aiming-pulse',!!aiming);
   const description=canvas.getAttribute('aria-describedby');
   if(aiming&&description!==status.id)canvas.setAttribute('aria-describedby',status.id);
   else if(!aiming&&description===status.id)canvas.removeAttribute('aria-describedby');

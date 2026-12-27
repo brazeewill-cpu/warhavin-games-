@@ -187,22 +187,22 @@ button[aria-pressed=true]:hover:not(:disabled),button.selected:hover:not(:disabl
 
 /* Keep the live targeting readout in the same viewport as the touch surface.
    Reserve a stable height so changing target counts cannot move a held tap. */
-body:is(.manual-pulse,.aiming-ward){
+body:is(.aiming-pulse,.aiming-ward){
   --aim-space:98px;
 }
 @media(min-width:480px){
-  body:is(.manual-pulse,.aiming-ward){--aim-space:68px}
+  body:is(.aiming-pulse,.aiming-ward){--aim-space:68px}
 }
-body:is(.manual-pulse,.aiming-ward) .map-wrap{
+body:is(.aiming-pulse,.aiming-ward) .map-wrap{
   min-height:0;
   max-height:max(110px,100svh - var(--battle-bar) - var(--aim-space) - 22px);
 }
-body:is(.manual-pulse,.aiming-ward) #battlefield{scroll-margin-bottom:var(--aim-space)}
-body.manual-pulse #pulse-preview-status,
+body:is(.aiming-pulse,.aiming-ward) #battlefield{scroll-margin-bottom:var(--aim-space)}
+body.aiming-pulse #pulse-preview-status,
 body.aiming-ward #ward-preview-status{
   display:block;margin:4px 0 0;padding:4px 8px;line-height:1.2;
 }
-body:is(.manual-pulse,.aiming-ward) #notification.aim-instructions{opacity:0}
+body:is(.aiming-pulse,.aiming-ward) #notification.aim-instructions{opacity:0}
 
 /* On short phones keep Resume beside the pause text, clear of the ward caption. */
 @media(min-width:480px) and (max-height:430px){
@@ -212,18 +212,18 @@ body:is(.manual-pulse,.aiming-ward) #notification.aim-instructions{opacity:0}
   body.aiming-ward #pause-overlay #resume-button{flex:none}
 }
 
-/* Let wrapped placement guidance take the space it needs before sizing the map. */
-.battlefield-frame.placement-scout{
+/* Let wrapped scouting guidance take the space it needs before sizing the map. */
+.battlefield-frame.compact-scout{
   display:flex;flex-direction:column;
   max-height:calc(100svh - var(--battle-bar) - 22px);
 }
-.placement-scout .map-wrap{min-height:56px}
-.placement-scout #pause-overlay{flex:none}
+.compact-scout .map-wrap{min-height:56px}
+.compact-scout #pause-overlay{flex:none}
 @media(max-height:430px){
-  .placement-scout #pause-overlay.scout-preview{padding:4px 8px}
-  .placement-scout #pause-overlay.scout-preview>div{gap:6px}
-  .placement-scout #pause-overlay.scout-preview h2{display:inline;font-size:1em;margin:0 .4em 0 0}
-  .placement-scout #scout-target{display:inline}
-  .placement-scout :is(h2,#scout-target,#scout-guidance){line-height:1.1}
-  .placement-scout #scout-guidance{margin:0}
+  .compact-scout #pause-overlay.scout-preview{padding:4px 8px}
+  .compact-scout #pause-overlay.scout-preview>div{gap:6px}
+  .compact-scout #pause-overlay.scout-preview h2{display:inline;font-size:1em;margin:0 .4em 0 0}
+  .compact-scout #scout-target{display:inline}
+  .compact-scout :is(h2,#scout-target,#scout-guidance){line-height:1.1}
+  .compact-scout #scout-guidance{margin:0}
 }
