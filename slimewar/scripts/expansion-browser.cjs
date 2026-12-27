@@ -1908,12 +1908,24 @@ async function run() {
         assert.equal(paused.mapBottom,staged.mapBottom,'pause keeps the map and caption in place');
         await resume.tap();await frame(page);await idle(page);
         const resumed=await checkDraft(false);
+        await page.locator('#pause-button').tap();await frame(page);
+        await page.evaluate(()=>{window.rotationReady=false;window.addEventListener('resize',()=>{window.rotationReady=true;},{once:true});});
+        await page.setViewportSize({width:viewport.height,height:viewport.width});
+        await page.waitForFunction(()=>window.rotationReady,null,{polling:20});await frame(page);
+        const rotated=await checkDraft(true);
+        await page.locator('#focus-build-draft').tap();await frame(page);
+        assert.equal(await page.locator('#pause-overlay.scout-preview').isVisible(),true);
+        assert.equal(await confirm.isDisabled(),true);
+        assert.deepEqual((await stats(page)).cursor,{x:3,y:2});
+        await resume.tap();await frame(page);await idle(page);
+        const returned=await checkDraft(false);
+        assert.equal(await page.evaluate(async()=>(await import('./src/main.js')).getViewStats().wardPreviewVisible),1);
         assert.equal((await saved(page)).towers[0].charges,1);
         await confirm.tap();await frame(page);await idle(page);
         const after=await saved(page);
         assert.equal(after.towers[0].charges,0);
         assert.deepEqual(after.towers.filter(t=>t.type==='ward').map(({x,y,hp})=>({x,y,hp})),[{x:3,y:2,hp:500}]);
-        return {staged,paused,resumed};
+        return {staged,paused,resumed,rotated,returned};
       },{viewport,touch:true,controlledClock:true});
     }
 

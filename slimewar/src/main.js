@@ -303,6 +303,7 @@ async function periodicCheckpoint(simulating){
 function pause(value=!paused){
   if(faulted)return;
   const restoreFocus=!value&&scoutPreview&&document.activeElement===$('#resume-button');
+  const returningWard=!value&&isBuildPreviewFocus(scoutPreview?.type)&&currentWardPlan();
   if(paused!==!!value){
     commandPanelEpoch++;battleFrameReady=false;
     if(value)dismissNotice(advanceNotice);
@@ -311,6 +312,12 @@ function pause(value=!paused){
   paused=!!value;setRallyMapPicker();cancelViewInput();
   if(!paused)setScoutPreview();
   if(restoreFocus)canvas.focus({preventScroll:true});
+  if(returningWard&&canAimWard()){
+    // Restore the compact caption before positioning the map. The scout
+    // instructions and Resume button can be taller than the viewport.
+    refreshWardPreview();
+    canvas.scrollIntoView({block:'center',behavior:'instant'});
+  }
   update();void checkpoint(true);
 }
 function isBuildPreviewFocus(type){return type==='nearby-build-site'||type==='staged-build-site';}
@@ -921,8 +928,9 @@ function targetInView(point){
   return screen.x>=0&&screen.y>=0&&screen.x<camera.viewportWidth&&screen.y<camera.viewportHeight;
 }
 window.addEventListener('resize',()=>{
-  const aiming=(pulseMode==='manual'&&canAimPulse())||canAimWard();
-  const tile=aiming&&(currentWardPlan()||view.hover);
+  const proposal=currentWardPlan(),reviewing=reviewingWard(proposal);
+  const aiming=reviewing||(pulseMode==='manual'&&canAimPulse())||canAimWard();
+  const tile=aiming&&(proposal||view.hover);
   const point=tile&&{x:tile.x+.5,y:tile.y+.5};
   const visibleTarget=point&&targetInView(point);
   resizeBattlefield();
@@ -931,7 +939,9 @@ window.addEventListener('resize',()=>{
   // Use the last rendered viewport to avoid scrolling away from Orders.
   const center=canvasBounds&&canvasBounds.top+canvasBounds.height/2;
   const mapWasVisible=center>0&&center<boundsViewportHeight;
-  if(mapWasVisible&&(document.activeElement===canvas||document.activeElement===document.body)){
+  const active=document.activeElement;
+  const pauseControl=reviewing&&(active===$('#pause-button')||active===$('#resume-button'));
+  if(mapWasVisible&&(active===canvas||active===document.body||pauseControl)){
     // Keep a previously visible target on the map without changing the zoom.
     if(visibleTarget&&!targetInView(point))focusCamera(view.camera,point.x,point.y,view.camera.zoom);
     canvas.scrollIntoView({block:'center',behavior:'instant'});
@@ -1003,6 +1013,9 @@ function currentWardPlan(){
   return settings.planBuild&&buildPlan?.type==='ward'&&buildPlan.epoch===runEpoch&&buildPlan.foundryId===deployTower
     &&wardDeploymentOpen()?buildPlan:null;
 }
+function reviewingWard(proposal){
+  return paused&&!!proposal&&!scoutPreview&&!defensesPanel.hidden&&!view.pan;
+}
 function refreshWardPreview(){
   const proposal=currentWardPlan(),aiming=canAimWard(),showing=!!proposal||aiming,status=wardPreviewStatus;
   if(!showing&&status.hidden&&!wardPreviewKey.length)return false;
@@ -1023,8 +1036,7 @@ function refreshWardPreview(){
   if(status.hidden===showing)status.hidden=!showing;
   // A paused draft still needs space for its read-only status. The scout
   // overlay provides its own layout when focusing a suggested or staged tile.
-  const reviewing=paused&&!!proposal&&!scoutPreview&&!defensesPanel.hidden&&!view.pan;
-  setAimLayout('aiming-ward',aiming||reviewing);
+  setAimLayout('aiming-ward',aiming||reviewingWard(proposal));
   const description=canvas.getAttribute('aria-describedby');
   if(showing&&!scoutPreview&&description!==status.id)canvas.setAttribute('aria-describedby',status.id);
   else if(!showing&&description===status.id)canvas.removeAttribute('aria-describedby');

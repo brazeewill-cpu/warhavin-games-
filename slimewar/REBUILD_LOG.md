@@ -5902,3 +5902,38 @@ debug APK signed with the prior certificate. Ten tooling tests and three
 JVM tests passed. Lint reported zero errors and two existing warnings.
 Physical Android installation, upgrades and assistive controls remain
 open. Next check rotating a paused draft and returning from scout mode.
+
+## 0.90.9 · Ward review across rotation · 2026-12-27 UTC
+
+Continued from 0.90.8 at `65cd9559f5c2d5c9cfdba3afdbdafe73fb966e9f`.
+Runtime commit `1d327369e12acd892e68044950b75624bdf67680` applies
+the same visibility rules to a paused draft during rotation and layout.
+The camera keeps an on-screen target visible when the pause controls
+have focus. Resuming a placement scout restores the compact caption
+before centering the map.
+
+On 0.90.8, rotating a paused ward into 568 × 320 landscape positioned
+Resume between pixels 50 and 98 behind a 148-pixel toolbar. After the
+rotation fix, returning from scout mode still left the map starting
+four pixels above the screen. The two extended large-text phone checks
+now exercise both directions, enter and leave staged-tile scouting,
+verify the visible ward marker and use one charge only on confirmation.
+
+In landscape the map now starts at pixel 149 and Resume spans 191–239.
+The caption ends at 305 after rotation and after leaving scout mode.
+All 100 standard breach wins matched the 0.90.8 results and checkpoint
+hashes. Validation passed 656 Node tests and eight launcher tests.
+The extracted 169,127-byte ZIP launched at the default local address.
+Chromium upgraded cache 107 to 108 and recovered automatic and manual
+saves offline with unchanged Flood coverage.
+
+Android code 104 packages the same 34 game files in a 3,453,113-byte
+debug APK with the prior certificate. Ten tooling tests and three JVM
+tests passed. Lint found no errors and the same two warnings. Physical
+Android installation, upgrade and assistive input remain open.
+
+The 35 Chromium cases comprised eight general checks, 19 rapid-input
+checks, five focused expansion scenarios, two planning cases and the
+touch construction tutorial. Next check the small-screen scouting
+layout itself when the player focuses a nearby alternative to a blocked
+ward, especially visibility of the map and Resume before scrolling.
