@@ -37,9 +37,9 @@ test('a new 20,000-tile campaign reports an empty roster and its actual supply/g
 test('mixed defenses report full fixed demand, real damage, wards and individual squad timers', () => {
   const { state, built } = fixture(), report = createDefenseReport(state);
   assert.deepEqual(report.summary, { towerCount: 8, damagedCount: 2, unpoweredCount: 1, income: 100, incomeCapped: false,
-    fixedUpkeep: 22, netBeforeRepairs: 78, soldiersAlive: 2, soldiersWaiting: 3, nextGrowthIn: 15, nextGrowthIncrement: .1 });
+    fixedUpkeep: 22, netBeforeRepairs: 78, soldiersAlive: 2, soldiersWaiting: 23, nextGrowthIn: 15, nextGrowthIncrement: .1 });
   const barracks = report.rows.find(row => row.id === built.barracks.id);
-  assert.deepEqual(barracks.squad, { alive: 2, deploying: 2, respawning: 1, nextDeployment: 15, nextRespawn: 73 });
+  assert.deepEqual(barracks.squad, { alive: 2, deploying: 22, respawning: 1, nextDeployment: 15, nextRespawn: 73 });
   assert.deepEqual(barracks.rally, { x: 23, y: 21 });
   const ward = report.rows.find(row => row.type === 'ward'); assert.equal(ward.name, 'Anti-Flood ward'); assert.equal(ward.upkeep, 0);
   assert.equal(report.rows.find(row => row.type === 'relay').upkeep, 12);
@@ -62,7 +62,7 @@ test('squad snapshots distinguish deployment from respawn and omit absent next t
   const { state } = fixture();
   for (const soldier of state.soldiers) Object.assign(soldier, { alive: true, deployed: true });
   let row = createDefenseReport(state).rows.find(row => row.type === 'barracks');
-  assert.deepEqual(row.squad, { alive: 5, deploying: 0, respawning: 0, nextDeployment: null, nextRespawn: null });
+  assert.deepEqual(row.squad, { alive: 25, deploying: 0, respawning: 0, nextDeployment: null, nextRespawn: null });
   Object.assign(state.soldiers[0], { alive: false, deployed: true, respawnRemaining: 31 });
   Object.assign(state.soldiers[1], { alive: false, deployed: true, respawnRemaining: 8 });
   row = createDefenseReport(state).rows.find(row => row.type === 'barracks');
@@ -82,7 +82,7 @@ test('reports count only living structures for damage, no-supply and fixed upkee
 test('orphaned soldiers never create phantom barracks or inflate the reported squad', () => {
   const { state } = fixture(); state.soldiers.push({ ...state.soldiers[0], id: 99999, towerId: 99999 });
   const report = createDefenseReport(state);
-  assert.equal(report.summary.soldiersAlive, 2); assert.equal(report.summary.soldiersWaiting, 3);
+  assert.equal(report.summary.soldiersAlive, 2); assert.equal(report.summary.soldiersWaiting, 23);
   assert.equal(report.rows.filter(row => row.squad).length, 1);
 });
 

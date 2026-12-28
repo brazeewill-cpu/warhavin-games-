@@ -136,7 +136,7 @@ export function createTrainingReport(state, pulseTarget = null) {
         : buildHelp('barracks'),
       ralliedBarracks || barracks, 'barracks'),
     defenseLesson('upgrade-barracks', 'Upgrade a Barracks',
-      'Review the price and projected base attack interval, then choose Upgrade. The five soldiers keep a 100-HP maximum and independent 100-second respawn timers.',
+      'Review the price and projected base attack interval, then choose Upgrade. The 25 soldiers keep a 100-HP maximum and independent 100-second respawn timers.',
       !!upgradedBarracks, !!upgrade?.ok, upgradeHelp, upgradeTarget, 'barracks'),
     defenseLesson('set-target-priority', 'Set an attack tower priority',
       'Choose Target priority on a cannon, Frost beacon, mortar or Storm coil. Nearest the home aims at the closest threat to your base. Strongest Flood targets the most remaining health, and Weakest Flood targets the least. Flood source first aims at the core when it is in reach and falls back to Nearest the home. All four orders use the tower’s range.',

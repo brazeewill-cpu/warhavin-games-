@@ -24,6 +24,8 @@ export const TOWER_TYPES = Object.freeze({
 });
 for (const definition of Object.values(TOWER_TYPES)) Object.freeze(definition);
 export const TARGET_PRIORITIES = Object.freeze(['home', 'strongest', 'weakest', 'source']);
+export const BARRACKS_CAPACITY = 25;
+const DEPLOYMENT_INTERVAL = 5;
 export const MAX_TOWER_LEVEL = 11; // Placement plus ten paid upgrades.
 export const NEW_RESOURCE_NODE_OUTPUT = 10;
 const TARGETABLE = new Set(['bolt', 'frost', 'mortar', 'arc']);
@@ -98,7 +100,7 @@ function validIdentifiers(state) {
 }
 function towerAllocationError(state, type) {
   if (!validIdentifierSequence(state.towers, state.nextTowerId, 1)) return 'The defense identifier history is invalid or exhausted. Reload a valid checkpoint.';
-  if (type === 'barracks' && !validIdentifierSequence(state.soldiers, state.nextSoldierId, 5)) return 'The soldier identifier history is invalid or exhausted. Reload a valid checkpoint.';
+  if (type === 'barracks' && !validIdentifierSequence(state.soldiers, state.nextSoldierId, BARRACKS_CAPACITY)) return 'The soldier identifier history is invalid or exhausted. Reload a valid checkpoint.';
   return null;
 }
 const cheat = (state, key) => !!(state.cheats?.enabled && state.cheats[key]);
@@ -377,17 +379,44 @@ export function placeTower(state, type, x, y) {
   const quote = quoteTowerPlacement(state, type, x, y); if (!quote.ok) return failed(quote.reason);
   const cost = quote.cost;
   spend(state, cost); const tower = makeTower(state, type, x, y, cost);
-  if (type === 'barracks') for (let slot = 0; slot < 5; slot++) {
+  if (type === 'barracks') recruit(state, tower, 0, 0);
+  return { ok: true, tower };
+}
+function recruit(state, tower, firstSlot, delay) {
+  const { x, y } = tower;
+  for (let slot = firstSlot; slot < BARRACKS_CAPACITY; slot++) {
     const soldier = { id: state.nextSoldierId++, towerId: tower.id, slot, x, y, cellX: x, cellY: y,
-      hp: 100, maxHp: 100, alive: false, deployed: false, deploymentRemaining: slot * 5,
+      hp: 100, maxHp: 100, alive: false, deployed: false,
+      deploymentRemaining: delay + (slot - firstSlot) * DEPLOYMENT_INTERVAL,
       respawnRemaining: 0, attackCooldown: 0, waypoint: null };
     if (slot === 0 || cheat(state, 'instantBuild')) {
-      if (slot > 0 && state.mode === 'expedition' && cheat(state, 'instantBuild')) state.usedCheats = true;
+      if (slot > 0 && state.mode === 'expedition') state.usedCheats = true;
       spawnSoldier(soldier, tower);
     }
     state.soldiers.push(soldier);
   }
-  return { ok: true, tower };
+}
+
+// Only expand complete legacy squads when adopting a playable checkpoint.
+// Decoding, inspecting or exporting an old save must leave its contents intact.
+export function reinforceBarracks(state) {
+  if (!active(state) || !state.soldiers.length) return 0;
+  const legacySize = 5, groups = new Map();
+  for (const tower of state.towers) if (tower.type === 'barracks' && tower.hp > 0) {
+    groups.set(tower.id, { tower, slots: 0, count: 0, delay: 0 });
+  }
+  for (const soldier of state.soldiers) {
+    const group = groups.get(soldier.towerId);
+    if (!group) continue;
+    group.slots |= 1 << soldier.slot;
+    group.count++;
+    if (!soldier.deployed) group.delay = Math.max(group.delay, soldier.deploymentRemaining);
+  }
+  const squads = [...groups.values()].filter(g => g.count === legacySize && g.slots === (1 << legacySize) - 1);
+  const needed = squads.length * (BARRACKS_CAPACITY - legacySize);
+  if (!needed || !validIdentifierSequence(state.soldiers, state.nextSoldierId, needed)) return 0;
+  for (const {tower, delay} of squads) recruit(state, tower, legacySize, delay + DEPLOYMENT_INTERVAL);
+  return needed;
 }
 function towerUpgradeQuote(state, tower) {
   if (!active(state)) return failed('This level has ended.');
@@ -1284,7 +1313,7 @@ export function validateState(state) {
     && validOpeningArmor(state)
     && finite(state, ['elapsed', 'coins', 'wave', 'waveTime', 'waveDuration', 'difficultyScale', 'damageScale', 'nextTowerId', 'nextSoldierId', 'nextResourceNodeId', 'defeatCredits', 'resourceDefeats', 'randomState', 'purgeCooldown'])
     && Array.isArray(state.towers) && state.towers.length <= WIDTH * HEIGHT && state.towers.every(validTower)
-    && Array.isArray(state.soldiers) && state.soldiers.every(soldier => point(soldier) && finite(soldier, ['id', 'towerId', 'hp', 'maxHp', 'slot', 'cellX', 'cellY', 'deploymentRemaining', 'respawnRemaining', 'attackCooldown']) && gridPoint({ x: soldier.cellX, y: soldier.cellY }) && Number.isSafeInteger(soldier.id) && Number.isInteger(soldier.slot) && soldier.slot >= 0 && soldier.slot < 5 && soldier.maxHp === 100 && typeof soldier.alive === 'boolean' && typeof soldier.deployed === 'boolean' && (!soldier.waypoint || gridPoint(soldier.waypoint)))
+    && Array.isArray(state.soldiers) && state.soldiers.every(soldier => point(soldier) && finite(soldier, ['id', 'towerId', 'hp', 'maxHp', 'slot', 'cellX', 'cellY', 'deploymentRemaining', 'respawnRemaining', 'attackCooldown']) && gridPoint({ x: soldier.cellX, y: soldier.cellY }) && Number.isSafeInteger(soldier.id) && Number.isInteger(soldier.slot) && soldier.slot >= 0 && soldier.slot < BARRACKS_CAPACITY && soldier.maxHp === 100 && typeof soldier.alive === 'boolean' && typeof soldier.deployed === 'boolean' && (!soldier.waypoint || gridPoint(soldier.waypoint)))
     && Array.isArray(state.resourceNodes) && state.resourceNodes.length >= 10 && state.resourceNodes.every(node => finite(node, ['id', 'level', 'output']) && node.output >= 0)
     && validIdentifiers(state)
     && Array.isArray(state.events)

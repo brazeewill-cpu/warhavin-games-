@@ -62,7 +62,7 @@ function scenario(engine, storage, fortified) {
       const kind = initial.towers.length % 2 === 0 ? 'barracks' : 'barrier';
       engine.placeTower(initial, kind, tile.x, tile.y);
     }
-    assert.equal(initial.soldiers.length, 1280);
+    assert.equal(initial.soldiers.length, 256 * (engine.BARRACKS_CAPACITY ?? 5));
   }
   initial.events = [];
   assert.ok(engine.validateState(initial));

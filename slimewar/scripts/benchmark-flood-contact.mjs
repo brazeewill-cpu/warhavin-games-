@@ -35,7 +35,7 @@ function fixture(count) {
   assert.equal(baseline.startWave(state).ok, true);
   state.events = [];
   assert.ok(baseline.validateState(state) && candidate.validateState(state));
-  assert.equal(state.soldiers.filter(soldier => soldier.alive).length, count * 5);
+  assert.equal(state.soldiers.filter(soldier => soldier.alive).length, count * (baseline.BARRACKS_CAPACITY ?? 5));
   return state;
 }
 
@@ -97,14 +97,14 @@ for (const barracks of [50, 200]) {
     }
     assert.deepEqual(a, b);
     assert.ok(baseline.validateState(a) && candidate.validateState(b));
-    assert.equal(b.soldiers.filter(s => s.alive).length, barracks * 5);
+    assert.equal(b.soldiers.filter(s => s.alive).length, barracks * (baseline.BARRACKS_CAPACITY ?? 5));
     if (round >= warmups) {
       beforeSamplesMs.push(aMs);
       afterSamplesMs.push(bMs);
     }
   }
   results.push({
-    barracks, soldiers: barracks * 5,
+    barracks, soldiers: barracks * (baseline.BARRACKS_CAPACITY ?? 5),
     beforeTileReads: before.tileReads, afterTileReads: after.tileReads,
     beforeSoldierContactReads: before.soldierContactReads, afterSoldierContactReads: after.soldierContactReads,
     beforeMedianMsPerTick: median(beforeSamplesMs), afterMedianMsPerTick: median(afterSamplesMs),

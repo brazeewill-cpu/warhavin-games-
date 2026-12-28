@@ -74,7 +74,7 @@ test('selling and rebuilding a barracks cannot leave soldiers bound to an old pa
   tick(state, .1);
   assert.equal(soldier.alive, true);
   assert.deepEqual([soldier.x, soldier.y], [replacement.x, replacement.y]);
-  assert.equal(slots(state, replacement).length, 5);
+  assert.equal(slots(state, replacement).length, 25);
   assert.equal(validateState(state), true);
 });
 
@@ -121,7 +121,7 @@ test('losing a barracks and another defense together removes exactly the affecte
   tick(state, .1);
   assert.deepEqual(state.towers, [b]);
   assert.deepEqual(state.soldiers, survivors);
-  assert.equal(state.soldiers.length, 5);
+  assert.equal(state.soldiers.length, 25);
   assert.equal(validateState(state), true);
 });
 
@@ -133,8 +133,8 @@ test('frozen and invincible waves still retire defeated parents and their soldie
     tick(state, .1);
     assert.equal(state.towers.length, 2);
     assert.equal(state.towers.includes(a), false);
-    assert.equal(state.soldiers.length, 5);
-    assert.equal(slots(state, b).length, 5);
+    assert.equal(state.soldiers.length, 25);
+    assert.equal(slots(state, b).length, 25);
     assert.equal(validateState(state), true);
   }
 });

@@ -22,7 +22,7 @@ function invariants(state) {
     assert.ok(tower.hp > 0 && tower.hp <= tower.maxHp);
     assert.ok(tower.id < state.nextTowerId);
     if (tower.type === 'foundry') assert.ok(Number.isInteger(tower.charges) && tower.charges >= 0 && tower.charges <= 100);
-    assert.equal(state.soldiers.filter(s => s.towerId === tower.id).length, tower.type === 'barracks' ? 5 : 0);
+    assert.equal(state.soldiers.filter(s => s.towerId === tower.id).length, tower.type === 'barracks' ? 25 : 0);
   }
   for (const soldier of state.soldiers) {
     assert.equal(soldier.hp, 100); assert.equal(soldier.maxHp, 100);

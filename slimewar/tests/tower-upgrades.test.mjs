@@ -66,7 +66,7 @@ test('all 11 defense types accept ten separately priced upgrades and survive bot
   assert.equal(forge.charges,99);
   assert.equal(forge.maxCharges,100);
   assert.deepEqual(state.soldiers,squad);
-  assert.equal(squad.length,5);
+  assert.equal(squad.length,25);
   const local=restoreState(decodeState(encodeState(state)));
   const portable=decodePortableSave(encodePortableSave(state)).state;
   for(const restored of [local,portable]){
@@ -139,7 +139,7 @@ test('a fully upgraded Storm coil chains to thirteen separate targets',()=>{
   assert.equal(new Set(hits.map(e=>e.x)).size,13);
 });
 
-test('maximum barracks retain the five soldiers and fire on a positive 0.40 second interval',()=>{
+test('maximum barracks retain the 25 soldiers and fire on a positive 0.40 second interval',()=>{
   const s=game();
   maximize(s,build(s,'barracks',20,20));
   Object.assign(s.cheats,{enabled:true,freezeFlood:true});
@@ -150,5 +150,5 @@ test('maximum barracks retain the five soldiers and fire on a positive 0.40 seco
   tick(s,.05);
   assert.equal(s.soldiers[0].attackCooldown,.4);
   assert.equal(s.tiles[i].slime,986);
-  assert.equal(s.soldiers.length,5);
+  assert.equal(s.soldiers.length,25);
 });

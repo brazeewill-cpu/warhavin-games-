@@ -77,7 +77,7 @@ async function run() {
     });
     const noOverflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal page overflow');
     async function scenario(name, action, options={}) {
-      if(upgradesOnly && !name.includes('upgrade'))return;
+      if(upgradesOnly && !name.includes('upgrade') && !name.startsWith('authentic 0.4'))return;
       const context = await browser.newContext({ viewport:options.viewport || {width:1440,height:900}, hasTouch:!!options.touch, serviceWorkers:options.offline ? 'allow' : 'block' });
       const errors = [];
       let page;
@@ -1754,7 +1754,7 @@ async function run() {
       };
     },{viewport:{width:390,height:844},touch:true,controlledClock:true});
 
-    await scenario('Barracks upgrade quotes distinguish the tower from its five fixed-health soldiers',async page=>{
+    await scenario('Barracks upgrade quotes distinguish the tower from its 25 fixed-health soldiers',async page=>{
       const barracks={x:5,y:3};
       await seedBriefing(page,{level:1,seed:4,coins:552,largeText:true});
       await page.locator('#resume-button').tap();await frame(page);
@@ -1764,12 +1764,17 @@ async function run() {
       assert.equal(opening.coins,392);
       assert.equal(opening.towers.length,1);assert.equal(opening.towers[0].type,'barracks');
       assert.equal(opening.towers[0].maxHp,150);
-      assert.deepEqual(opening.soldiers.map(soldier=>soldier.deploymentRemaining),[0,5,10,15,20]);
-      assert.deepEqual(opening.soldiers.map(soldier=>soldier.maxHp),[100,100,100,100,100]);
+      assert.deepEqual(opening.soldiers.map(soldier=>soldier.deploymentRemaining),Array.from({length:25},(_,i)=>i*5));
+      assert.deepEqual(opening.soldiers.map(soldier=>soldier.maxHp),Array(25).fill(100));
 
       await tapBattlefieldTile(page,barracks);
       assert.equal((await stats(page)).selectedTower?.type,'barracks');
       const upgrade=page.locator('#upgrade-button'),quote=page.locator('#upgrade-quote');
+      await frame(page);
+      assert.match(await page.locator('#squad-status').textContent(),/1\/25 active · 24 deploying/);
+      await page.locator('#squad-status').tap();await frame(page);
+      assert.match(await page.locator('#soldier-details').textContent(),/Soldier 25: deploys in 120s/);
+      await page.locator('#squad-status').tap();await frame(page);
       assert.equal(await upgrade.isEnabled(),true);
       assert.equal(await upgrade.textContent(),'Upgrade · 168 resources');
       const firstQuote=await quote.textContent();
@@ -1856,7 +1861,7 @@ async function run() {
       assert.equal(final.coins,640);
       assert.equal(final.towers[0].level,11);
       assert.equal(final.towers[0].maxHp,500);
-      assert.deepEqual(final.soldiers.map(s=>s.maxHp),[100,100,100,100,100]);
+      assert.deepEqual(final.soldiers.map(s=>s.maxHp),Array(25).fill(100));
       await page.reload({waitUntil:'networkidle'});await frame(page);await idle(page);
       assert.deepEqual((await saved(page)).towers,final.towers);
       return {upgrades:10,remaining:final.coins};
@@ -2544,9 +2549,9 @@ async function run() {
 
     await scenario('authentic 0.4 checkpoint keeps its original map, army and resources', async page => {
       const fixture=JSON.parse(await fs.readFile(path.join(root,'tests/fixtures/legacy-0.4.json'),'utf8'));
-      await page.evaluate(async fixture=>{
+      const original=await page.evaluate(async fixture=>{
         const storage=await import('./src/storage.js'),state=storage.decodeState(fixture.snapshot),store=await storage.openSaveStore();
-        try{await store.saveAuto(state);}finally{await store.close();}
+        try{await store.saveAuto(state);return state.soldiers;}finally{await store.close();}
       },fixture);
       await page.reload({waitUntil:'networkidle'});await frame(page);await idle(page);
       const actual=await page.evaluate(async()=>{
@@ -2554,10 +2559,12 @@ async function run() {
         try{
           const state=await store.loadAuto(),bytes=new TextEncoder().encode(JSON.stringify(state.tiles));
           const digest=await crypto.subtle.digest('SHA-256',bytes);
-          return {level:state.level,home:state.core,flood:{x:state.flood.x,y:state.flood.y,hp:state.flood.hp},coins:state.coins,elapsed:state.elapsed,towers:state.towers.length,soldiers:state.soldiers.length,charges:state.towers.find(t=>t.type==='foundry').charges,speed:state.session.speed,tileSha256:[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')};
+          return {level:state.level,home:state.core,flood:{x:state.flood.x,y:state.flood.y,hp:state.flood.hp},coins:state.coins,elapsed:state.elapsed,towers:state.towers.length,soldiers:state.soldiers.length,original:state.soldiers.slice(0,5),charges:state.towers.find(t=>t.type==='foundry').charges,speed:state.session.speed,tileSha256:[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')};
         }finally{await store.close();}
       });
-      for(const key of ['level','home','flood','coins','elapsed','towers','soldiers','charges','tileSha256'])assert.deepEqual(actual[key],fixture.expected[key],`legacy ${key} is preserved`);
+      for(const key of ['level','home','flood','coins','elapsed','towers','charges','tileSha256'])assert.deepEqual(actual[key],fixture.expected[key],`legacy ${key} is preserved`);
+      assert.equal(actual.soldiers,25);
+      assert.deepEqual(actual.original,original);
       assert.equal(actual.speed,2);assert.equal((await stats(page)).paused,true);assert.match(await page.locator('#mission-region').textContent(),/Legacy mission layout/);
       const newHome=await page.evaluate(async()=>(await import('./src/campaign.js')).getMission(42).home);assert.notDeepEqual({x:actual.home.x,y:actual.home.y},newHome,'restoring does not regenerate a current regional map');
       await page.locator('#mission-briefing-button').click();assert.match(await page.locator('#menu-content').textContent(),/original terrain|preserved|original.*positions/);
@@ -3214,7 +3221,7 @@ async function run() {
     },{offline:true,viewport:{width:390,height:844}});
 
     await registerCacheRecovery({root,scenario,serverFixtures,frame,idle,saved,checkpointContents,advanceScoutingFrames});
-    if(upgradesOnly)assert.ok(results.length>=4);
+    if(upgradesOnly)assert.ok(results.length>=5);
     await fs.writeFile(path.join(output,'results.json'),JSON.stringify({browser:await browser.version(),results},null,2)+'\n');
   } finally { await browser?.close();await new Promise(resolve=>server.close(resolve)); }
 }

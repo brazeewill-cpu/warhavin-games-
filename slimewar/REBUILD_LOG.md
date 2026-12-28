@@ -6299,3 +6299,28 @@ lint warnings cover the back callback and WebView JavaScript.
 Next check late campaign balance with maximum towers and verify Android
 upgrades from 115 on a phone. Physical device acceptance remains open.
 Stable release and recurring schedule unchanged.
+
+## 0.90.22 · Barracks maintain 25 soldiers · 2026-12-28 UTC
+
+Started from 6368cfa2037699159fed87b728c6a028cb96ca7d, matching the
+0.90.21 GitHub review subtree. Runtime 261bf07202c82ab2c5b25ab8c8249ab5da88563c
+reserves 25 identifiers per barracks. The first soldier deploys immediately,
+the last at 120 active seconds. All retain 100 HP and independent 100-second
+respawns. Expand Squad to inspect each soldier. Resuming a complete legacy
+five-slot squad queues 20 more recruits without resetting the original five.
+Raw decoding and previews preserve older saves. Use 0.90.22 or newer for
+expanded squads. Larger armies increase portable code size. The existing
+limits remain unchanged and 10,000 soldiers round-tripped in both squad sizes.
+
+Node 24.22.1 and npm 11.9.0 passed offline install, syntax checks, 695 tests
+across 73 files and modernization. The 41 runtime files total 625,257 bytes.
+Eight general, five upgrade and recovery, and six roster Chromium scenarios
+passed, along with targeted mobile transfer and barracks training scenarios.
+The eight launcher checks and extracted ZIP default launch passed. Offline
+upgrade from cache 120 to 121 recovered automatic and manual checkpoints.
+Android debug 117 matched the web assets and existing signing certificate.
+Ten tooling and three JVM tests passed. Lint reported two existing warnings.
+
+Next measure late campaign balance and dense squad performance on a phone,
+including the Android 116 to 117 upgrade. No device test performed.
+The stable delivery pointer and recurring schedule are unchanged.

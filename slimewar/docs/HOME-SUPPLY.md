@@ -116,7 +116,7 @@ funds, stored charges and terrain edits that have already been applied.
 Select a defense to see the resource price and maximum health at its next
 level. Attack towers and Barracks also show their base attack interval
 before signal boosts. The Barracks gains structure health when upgraded.
-Its five soldiers retain a 100-HP maximum and their own deployment and respawn timers.
+Its 25 soldiers retain a 100-HP maximum and their own deployment and respawn timers.
 
 The inspector shows the exact shortfall and refreshes the next tier as soon
 as a purchase completes. A paused quote stays readable and upgrading requires

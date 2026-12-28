@@ -91,7 +91,7 @@ test('Mender station repairs only actual missing defender health and pays the ex
   assert.equal(medic.hp,100);assert.equal(state.core.hp,900);assert.equal(state.soldiers[1].alive,false);assert.equal(state.soldiers[1].hp,0);
   close(state.coins,before-11.6-.1*10); // Existing supplied wall upkeep is separate.
   assert.equal(state.events.filter(e=>e.type==='repair').length,3);
-  assert.equal(state.soldiers.filter(s=>s.towerId===barracks.id).length,5);
+  assert.equal(state.soldiers.filter(s=>s.towerId===barracks.id).length,25);
 });
 
 test('Mender station never charges for full or unaffordable repairs',()=>{
@@ -115,7 +115,7 @@ test('Signal spires charge upkeep and apply only the strongest local attack-rate
   close(bolt.cooldown,.865);close(state.soldiers[0].attackCooldown,.865);close(state.coins,before-2.4);
   assert.equal(a.powered,true);assert.equal(b.powered,true);
   sellTower(state,a.id);sellTower(state,b.id);tick(state,.1);close(bolt.cooldown,.765);
-  assert.equal(state.soldiers.filter(s=>s.towerId===barracks.id).length,5);
+  assert.equal(state.soldiers.filter(s=>s.towerId===barracks.id).length,25);
 });
 
 test('unfunded, destroyed and out-of-range relays provide no residual boost',()=>{

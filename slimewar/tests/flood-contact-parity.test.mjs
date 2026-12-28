@@ -1,8 +1,9 @@
+import { placeLegacyTower } from './fixtures/legacy-squad.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
-  createLevel, createExpedition, placeTower, craftBarrierCharge, deployBarrierCharge,
+  createLevel, createExpedition, craftBarrierCharge, deployBarrierCharge,
   startWave, tick, validateState,
 } from '../src/engine.js';
 import { getFloodDepth, setFloodDepth } from '../src/flood.js';
@@ -28,7 +29,7 @@ function isolatedBattle(state = createLevel(2)) {
 }
 
 function build(state, type, x, y) {
-  const result = placeTower(state, type, x, y);
+  const result = placeLegacyTower(state, type, x, y);
   assert.equal(result.ok, true, result.reason);
   return result.tower;
 }

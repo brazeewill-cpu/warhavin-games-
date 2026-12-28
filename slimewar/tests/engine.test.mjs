@@ -105,15 +105,17 @@ test('Flood growth adds 0.1, then 0.2, then 0.3 at fifteen-second active interva
   assert.equal(state.phase, 'wave', 'automatic assaults do not impose a survival victory');
 });
 
-test('a barracks has exactly five fixed-health soldiers with five-second initial deployment intervals', () => {
+test('a barracks has exactly 25 fixed-health soldiers with five-second initial deployment intervals', () => {
   const state = quiet(rich(2)); placeTower(state, 'barracks', 5, 5);
-  assert.equal(state.soldiers.length, 5);
+  assert.equal(state.soldiers.length, 25);
   assert.ok(state.soldiers.every(soldier => soldier.hp === 100 && soldier.maxHp === 100));
   assert.equal(state.soldiers.filter(soldier => soldier.alive).length, 1);
   startWave(state);
   tick(state, 4.9); assert.equal(state.soldiers.filter(soldier => soldier.alive).length, 1);
   tick(state, .1); assert.equal(state.soldiers.filter(soldier => soldier.alive).length, 2);
   tick(state, 15); assert.equal(state.soldiers.filter(soldier => soldier.alive).length, 5);
+  tick(state, 99.9); assert.equal(state.soldiers.filter(soldier => soldier.alive).length, 24);
+  tick(state, .1); assert.ok(state.soldiers.every(soldier => soldier.alive));
 });
 
 test('soldier death respawns use independent one-hundred-second timers and keep their slots', () => {
@@ -184,7 +186,7 @@ test('an earned whole-price barracks upgrade quote matches spending after compac
   assert.deepEqual(restored, upgraded);
 });
 
-test('a barracks quote matches the live attack interval and upgrades preserve all five soldier records', () => {
+test('a barracks quote matches the live attack interval and upgrades preserve all 25 soldier records', () => {
   const state = quiet(rich(2));
   const placed = placeTower(state, 'barracks', 5, 5);
   assert.equal(placed.ok, true);
@@ -192,7 +194,7 @@ test('a barracks quote matches the live attack interval and upgrades preserve al
   assert.equal(startWave(state).ok, true);
   tick(state, 12);
   const [first, second, shooter, fourth, fifth] = state.soldiers;
-  assert.deepEqual(state.soldiers.map(soldier => soldier.alive), [true, true, true, false, false]);
+  assert.deepEqual(state.soldiers.map(soldier => soldier.alive), [true, true, true, ...Array(22).fill(false)]);
   Object.assign(first, { alive: false, hp: 0, respawnRemaining: 100 });
   Object.assign(second, { alive: false, hp: 0, respawnRemaining: 57 });
   assert.ok(fourth.deploymentRemaining > 0 && fifth.deploymentRemaining > fourth.deploymentRemaining);

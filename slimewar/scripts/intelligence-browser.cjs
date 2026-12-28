@@ -99,10 +99,10 @@ async function run() {
     await scenario('mobile roster reports supply and squads without advancing a paused battle',async page=>{
       const fixture=await seed(page),before=await digest(page);await roster(page);
       const summary=await page.locator('#roster-summary').textContent();
-      assert.match(summary,/7 defenses · 2 damaged · 1 without supply/);assert.match(summary,/100\.0 income \/ second · 22 fixed demand \/ second · 78\.0 net before repairs/);assert.match(summary,/2 soldiers alive · 3 deploying or respawning/);
+      assert.match(summary,/7 defenses · 2 damaged · 1 without supply/);assert.match(summary,/100\.0 income \/ second · 22 fixed demand \/ second · 78\.0 net before repairs/);assert.match(summary,/2 soldiers alive · 23 deploying or respawning/);
       assert.equal(await page.locator('#roster-list [data-defense-id]').count(),7);
       const barracks=fixture.towers.find(tower=>tower.type==='barracks'),card=page.locator(`[data-defense-id="${barracks.id}"]`);
-      assert.match(await card.textContent(),/2 alive · 2 deploying.*1 respawning/);assert.match(await card.textContent(),/Rally: column/);
+      assert.match(await card.textContent(),/2 alive · 22 deploying.*1 respawning/);assert.match(await card.textContent(),/Rally: column/);
       await noOverflow(page);await page.screenshot({path:path.join(output,'roster-390x844.png'),fullPage:true});
       await card.getByRole('button',{name:`Inspect Grove barracks #${barracks.id}`,exact:true}).click();await frame(page);await idle(page);
       const runtime=await stats(page);assert.equal(runtime.paused,true);assert.equal(runtime.selectedTower.id,barracks.id);assert.equal(runtime.resources,fixture.coins);assert.equal(await digest(page),before,'inspection changes no simulation data');
@@ -111,7 +111,7 @@ async function run() {
         const runtime=(await import('./src/main.js')).getRuntimeStats(),cameraTools=await import('./src/camera.js'),bounds=document.querySelector('#battlefield').getBoundingClientRect(),camera=cameraTools.createCamera(200,100);cameraTools.configureCamera(camera,200,100,bounds.width,bounds.height);Object.assign(camera,runtime.camera);return{screen:cameraTools.worldToScreen(camera,{x:point.x+.5,y:point.y+.5}),width:bounds.width,height:bounds.height};
       },barracks);
       assert.ok(projection.screen.x>=0&&projection.screen.x<=projection.width&&projection.screen.y>=0&&projection.screen.y<=projection.height,'inspection focuses the selected defender in the map');
-      return{defenses:7,fixedDemandPerSecond:22,netBeforeRepairs:78,soldiersAlive:2,waiting:3,inspectionLeavesBattlePaused:true};
+      return{defenses:7,fixedDemandPerSecond:22,netBeforeRepairs:78,soldiersAlive:2,waiting:23,inspectionLeavesBattlePaused:true};
     },{viewport:{width:390,height:844}});
 
     await scenario('two thousand defenses retain bounded pages and coalesce a thousand filter inputs',async page=>{

@@ -1,3 +1,4 @@
+import { legacyGame } from './fixtures/legacy-squad.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as game from '../src/engine.js';
@@ -69,11 +70,11 @@ const originals = {
   mixed: 'f1648422b59296a3d08bdb8fc8fa2f92960294e631189912b8d4e642bd8df67e',
 };
 for (const [mode, expected] of Object.entries(originals)) test(`120 ${mode} ticks preserve the original 0.9.1 full-state fingerprint`, () => {
-  assert.equal(routingFingerprint(runRoutingSequence(game, mode)), expected);
+  assert.equal(routingFingerprint(runRoutingSequence(legacyGame, mode)), expected);
 });
 
 test('an earlier soldier clearing a cached destination forces later soldiers to choose the remaining Flood', () => {
-  const state = runClearedRouteSequence(game);
+  const state = runClearedRouteSequence(legacyGame);
   assert.deepEqual(state.soldiers[0].waypoint, { x: 41, y: 20 });
   assert.deepEqual(state.soldiers[2].waypoint, { x: 40, y: 21 });
   assert.notEqual(state.soldiers[2].waypoint, state.soldiers[3].waypoint); assert.equal(state.kills, 1);

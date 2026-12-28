@@ -185,7 +185,7 @@ test('a reachable uphill rally slows movement while retaining the squad and depl
     assert.ok(setBarracksRally(state, tower.id, { x: 6, y: 5 }).ok);
     assert.ok(startWave(state).ok);
     tick(state, .2);
-    assert.deepEqual(state.soldiers.map(s => s.hp), [100, 100, 100, 100, 100]);
+    assert.deepEqual(state.soldiers.map(s => s.hp), Array(25).fill(100));
     close(state.soldiers[1].deploymentRemaining, 4.8);
     return state.soldiers[0].x - 5;
   }

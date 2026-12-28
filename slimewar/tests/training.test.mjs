@@ -293,7 +293,7 @@ test('rally practice follows a supported order through compact restore and clear
   assert.equal(lostEvidence.buildType, 'barracks');
 });
 
-test('barracks upgrade practice follows whole prices and preserves all five soldiers', () => {
+test('barracks upgrade practice follows whole prices and preserves all 25 soldiers', () => {
   const state = createLevel(1, 'tutorial', 4);
   assert.ok(startWave(state).ok);
   tick(state, .6);
@@ -310,7 +310,7 @@ test('barracks upgrade practice follows whole prices and preserves all five sold
   assert.equal(shortLesson.towerId, id);
   assert.match(shortLesson.detail, /168 points/);
   assert.match(shortLesson.detail, /1\.20s → 1\.00s/);
-  assert.match(shortLesson.copy, /five soldiers keep a 100-HP maximum and independent 100-second respawn timers/);
+  assert.match(shortLesson.copy, /25 soldiers keep a 100-HP maximum and independent 100-second respawn timers/);
   assert.equal(optionalById({ ...state, phase: 'lost' }, 'upgrade-barracks').target, 'reference');
 
   tick(state, .016);
@@ -340,7 +340,7 @@ test('barracks upgrade practice follows whole prices and preserves all five sold
   assert.equal(second.tower.maxHp, 220);
   const saved = compactRestore(restored);
   assert.deepEqual(saved.soldiers, squad);
-  assert.deepEqual(saved.soldiers.map(soldier => soldier.maxHp), [100, 100, 100, 100, 100]);
+  assert.deepEqual(saved.soldiers.map(soldier => soldier.maxHp), Array(25).fill(100));
   assert.equal(optionalById(saved, 'upgrade-barracks').status, 'complete');
   assert.ok(sellTower(saved, id).ok);
   assert.equal(optionalById(saved, 'upgrade-barracks').status, 'blocked');

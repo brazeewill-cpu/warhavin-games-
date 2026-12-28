@@ -1,3 +1,4 @@
+import { legacyGame } from './fixtures/legacy-squad.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import{createHash}from'node:crypto';import * as game from '../src/engine.js';import{encodeState,decodeState}from'../src/storage.js';
 export function scenario(game){
  const s=game.createLevel(21,'campaign',534);s.coins=10000;
@@ -11,5 +12,5 @@ export function scenario(game){
 const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])])):v;
 const hash=v=>createHash('sha256').update(JSON.stringify(stable(v))).digest('hex');
 // Fingerprints executed with original 0.5.0 commit30012b6e8197038582ab1c118cff4a398588a670.
-test('0.5 regional support battle retains its original full-state fingerprint',()=>{assert.equal(hash(scenario(game)),'33ca250286cf72a01b2cda1eae0a7bc02a64fe34123d4ac5e018ecc49143b3ea');});
-test('0.5 support, tactical orders and terrain survive compact recovery identically',()=>{const s=decodeState(encodeState(scenario(game)));game.tick(s,.3);assert.ok(game.validateState(s));assert.equal(hash(s),'d1008e1d3b0174a45fda4877038e58fe1e0a28f8cf925475b006157bff80a21d');});
+test('0.5 regional support battle retains its original full-state fingerprint',()=>{assert.equal(hash(scenario(legacyGame)),'33ca250286cf72a01b2cda1eae0a7bc02a64fe34123d4ac5e018ecc49143b3ea');});
+test('0.5 support, tactical orders and terrain survive compact recovery identically',()=>{const s=decodeState(encodeState(scenario(legacyGame)));game.tick(s,.3);assert.ok(game.validateState(s));assert.equal(hash(s),'d1008e1d3b0174a45fda4877038e58fe1e0a28f8cf925475b006157bff80a21d');});

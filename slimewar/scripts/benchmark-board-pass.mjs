@@ -39,7 +39,7 @@ function fixture(barracks) {
   state.events = [];
   assert.ok(baseline.validateState(state) && candidate.validateState(state));
   assert.equal(state.tiles.length, 20_000);
-  assert.equal(state.soldiers.filter(soldier => soldier.alive).length, barracks * 5);
+  assert.equal(state.soldiers.filter(soldier => soldier.alive).length, barracks * (baseline.BARRACKS_CAPACITY ?? 5));
   return state;
 }
 
@@ -119,14 +119,14 @@ for (const [name, barracks] of [['quiet-frozen', 0], ['dense-combat', 200]]) {
     assert.deepEqual(a, b);
     assert.ok(baseline.validateState(a) && candidate.validateState(b));
     assert.equal(b.phase, 'wave', 'Every timed tick must run an active step.');
-    assert.equal(b.soldiers.filter(soldier => soldier.alive).length, barracks * 5);
+    assert.equal(b.soldiers.filter(soldier => soldier.alive).length, barracks * (baseline.BARRACKS_CAPACITY ?? 5));
     if (round >= warmups) {
       beforeSamplesMs.push(aMs);
       afterSamplesMs.push(bMs);
     }
   }
   results.push({
-    fixture: name, barracks, soldiers: barracks * 5,
+    fixture: name, barracks, soldiers: barracks * (baseline.BARRACKS_CAPACITY ?? 5),
     beforeTileReads: before.reads, afterTileReads: after.reads,
     beforeTimerCoverageTileReads: before.timerCoverageReads,
     afterTimerCoverageTileReads: after.timerCoverageReads,

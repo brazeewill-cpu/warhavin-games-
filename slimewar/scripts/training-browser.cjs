@@ -374,8 +374,8 @@ async function run() {
       const built=await saved(page),barracks=built.towers[0];
       assert.equal(built.towers.length,1);assert.equal(barracks.type,'barracks');
       assert.equal(barracks.spent,160);assert.equal(built.coins,168);
-      assert.equal(built.soldiers.length,5);
-      assert.deepEqual(built.soldiers.map(soldier=>soldier.deploymentRemaining),[0,5,10,15,20]);
+      assert.equal(built.soldiers.length,25);
+      assert.deepEqual(built.soldiers.map(soldier=>soldier.deploymentRemaining),Array.from({length:25},(_,i)=>i*5));
       assert.ok(built.soldiers.every(soldier=>soldier.hp===100&&soldier.maxHp===100));
       assert.equal((await assertLessonVisible(page,'rally-barracks')).status,'ready');
 

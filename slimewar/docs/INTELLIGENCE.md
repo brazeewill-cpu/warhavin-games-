@@ -21,7 +21,7 @@ into one latest render per animation frame; controls retain identity and focus.
 This bounds DOM and input work without limiting the playable army.
 
 Barracks rows show alive, deploying and respawning soldiers with the next timer
-for each waiting group, plus the rally point or patrol status. All five soldiers
+for each waiting group, plus the rally point or patrol status. All 25 soldiers
 retain their existing 100 HP, five-second initial intervals and individual
 100-second respawn rules. The roster does not alter any timer or order.
 

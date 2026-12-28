@@ -1,3 +1,4 @@
+import { placeLegacyTower } from './fixtures/legacy-squad.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -33,12 +34,12 @@ test('a full run round trips without changing the source or carrying transient e
   const state = battle(), before = structuredClone(state);
   const code = encodePortableSave(state), decoded = decodePortableSave(code);
   assert.deepEqual(state, before); assert.deepEqual(decoded.state, { ...state, events: [] });
-  assert.equal(decoded.state.tiles.length, 20000); assert.equal(decoded.state.soldiers.length, 5);
+  assert.equal(decoded.state.tiles.length, 20000); assert.equal(decoded.state.soldiers.length, 25);
   assert.equal(decoded.state.towers.find(tower => tower.type === 'foundry').charges, 7);
   assert.equal(decoded.state.tiles[90 * 200 + 190].elevation, 10);
   assert.deepEqual(decoded.state.session, { speed: 2, paused: true });
   assert.deepEqual(decoded.summary, { level: 2, mode: 'campaign', phase: 'wave', elapsed: state.elapsed, seed: 123,
-    title: state.mission.title, towerCount: 6, soldierCount: 5, cheated: true, bytes: textBytes(code).length });
+    title: state.mission.title, towerCount: 6, soldierCount: 25, cheated: true, bytes: textBytes(code).length });
   decoded.state.tiles[0].elevation = 999; decoded.state.towers[0].hp = 1;
   assert.deepEqual(state, before); assert.notEqual(decodePortableSave(code).state.tiles[0].elevation, 999);
 });
@@ -79,7 +80,7 @@ test('the genuine 0.4 checkpoint keeps its map, army and original next-step fing
 
 test('the genuine 0.5 support scenario retains its original portable next-step fingerprint', () => {
   const state = game.createLevel(21, 'campaign', 534); state.coins = 10000;
-  for (const [type, x, y] of [['arc', 71, 22], ['medic', 73, 22], ['relay', 73, 21], ['barracks', 72, 21], ['foundry', 74, 22], ['terraform', 72, 24]]) assert.equal(game.placeTower(state, type, x, y).ok, true);
+  for (const [type, x, y] of [['arc', 71, 22], ['medic', 73, 22], ['relay', 73, 21], ['barracks', 72, 21], ['foundry', 74, 22], ['terraform', 72, 24]]) assert.equal(placeLegacyTower(state, type, x, y).ok, true);
   game.setTargetPriority(state, 1, 'weakest'); assert.equal(game.setBarracksRally(state, 4, { x: 73, y: 20 }).ok, true);
   game.craftBarrierCharge(state, 5, 9);
   const points = [{ x: 190, y: 90 }, { x: 191, y: 90 }], quote = game.quoteTerrainEdit(state, 6, points, 10);
@@ -178,19 +179,20 @@ test('invalid schema, tile transport, identities and unsafe clocks cannot become
   assert.throws(() => decodePortableSave(wrap(JSON.stringify(snapshot))), /invalid|unsupported/);
 });
 
-test('a large ordinary 2,000-barracks army fits the explicit portable budget', () => {
+for (const size of [5, 25]) test(`10,000 soldiers in squads of ${size} fit the portable budget`, () => {
+  const count = 10000 / size;
   const state = game.createLevel(2); state.coins = 1e6;
   assert.equal(game.placeTower(state, 'barracks', 5, 5).ok, true);
-  const tower = structuredClone(state.towers[0]), squad = structuredClone(state.soldiers);
+  const tower = structuredClone(state.towers[0]), squad = structuredClone(state.soldiers.slice(0, size));
   const positions = state.tiles.filter(tile => tile.terrain === 'grass' && tile.slime === 0
-    && ![state.core, state.flood, state.neutral].some(node => node && node.x === tile.x && node.y === tile.y)).slice(0, 2000);
+    && ![state.core, state.flood, state.neutral].some(node => node && node.x === tile.x && node.y === tile.y)).slice(0, count);
   state.towers = positions.map((point, index) => ({ ...tower, id: index + 1, x: point.x, y: point.y }));
   state.soldiers = positions.flatMap((point, index) => squad.map(soldier => ({ ...soldier,
-    id: index * 5 + soldier.slot + 1, towerId: index + 1, x: point.x, y: point.y, cellX: point.x, cellY: point.y })));
-  state.nextTowerId = 2001; state.nextSoldierId = 10001; state.coins = 680000;
+    id: index * size + soldier.slot + 1, towerId: index + 1, x: point.x, y: point.y, cellX: point.x, cellY: point.y })));
+  state.nextTowerId = count + 1; state.nextSoldierId = 10001; state.coins = 680000;
   assert.equal(game.validateState(state), true);
   const code = encodePortableSave(state), decoded = decodePortableSave(code);
-  assert.ok(decoded.summary.bytes < MAX_PORTABLE_SAVE_BYTES); assert.equal(decoded.summary.towerCount, 2000);
+  assert.ok(decoded.summary.bytes < MAX_PORTABLE_SAVE_BYTES); assert.equal(decoded.summary.towerCount, count);
   assert.equal(decoded.summary.soldierCount, 10000); assert.deepEqual(decoded.state, { ...state, events: [] });
 });
 

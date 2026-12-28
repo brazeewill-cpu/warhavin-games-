@@ -50,12 +50,12 @@ test('an already full finite bank still permits normal recycling', () => {
   assert.equal(state.coins, Number.MAX_VALUE); assert.equal(state.towers.length, 0); assert.equal(validateState(state), true);
 });
 
-test('recycling one barracks removes exactly its five soldiers and preserves the other squad', () => {
+test('recycling one barracks removes exactly its 25 soldiers and preserves the other squad', () => {
   const {state, tower} = fixture('barracks');
   const other = placeTower(state, 'barracks', 24, 20); assert.equal(other.ok, true, other.reason);
   const preserved = structuredClone(state.soldiers.filter(soldier => soldier.towerId === other.tower.id));
   const bank = state.coins;
-  assert.equal(state.soldiers.length, 10);
+  assert.equal(state.soldiers.length, 50);
   assert.deepEqual(sellTower(state, tower.id), {ok:true, refund:96});
   assert.equal(state.coins, bank + 96); assert.deepEqual(state.soldiers, preserved);
   assert.deepEqual(state.towers.map(item => item.id), [other.tower.id]); assert.equal(validateState(state), true);

@@ -49,7 +49,7 @@ test('a reused barracks ID is refused before spending and cannot remove another 
   assert.equal(placeTower(state, 'barracks', 22, 20).ok, true);
   const second = state.towers.at(-1).id;
   assert.equal(sellTower(state, 1).ok, true);
-  assert.equal(state.soldiers.length, 5);
+  assert.equal(state.soldiers.length, 25);
   assert.ok(state.soldiers.every(soldier => soldier.towerId === second));
   assert.equal(validateState(state), true);
 });
@@ -59,7 +59,7 @@ test('all construction allocation failures leave bank, counters, events and squa
     const state = fixture(); state.nextTowerId = invalid;
     unchanged(state, () => placeTower(state, 'bolt', 22, 20));
   }
-  for (const invalid of [1.5, Number.MAX_VALUE, maximum, maximum - 4, 1]) {
+  for (const invalid of [1.5, Number.MAX_VALUE, maximum, maximum - 4, maximum - 24, 1]) {
     const state = fixture(); state.nextSoldierId = invalid;
     unchanged(state, () => placeTower(state, 'barracks', 22, 20));
   }
@@ -88,11 +88,11 @@ test('representable exhausted counters remain valid saves and refuse every new a
 });
 
 test('the final safe allocation keeps counters fresh and never emits an unsafe identifier', () => {
-  const state = fixture(); state.nextTowerId = maximum - 1; state.nextSoldierId = maximum - 5;
+  const state = fixture(); state.nextTowerId = maximum - 1; state.nextSoldierId = maximum - 25;
   assert.equal(placeTower(state, 'barracks', 22, 20).ok, true);
   assert.equal(state.towers.at(-1).id, maximum - 1);
   assert.equal(state.nextTowerId, maximum); assert.equal(state.nextSoldierId, maximum);
-  assert.deepEqual(state.soldiers.slice(-5).map(soldier => soldier.id), Array.from({ length: 5 }, (_, i) => maximum - 5 + i));
+  assert.deepEqual(state.soldiers.slice(-25).map(soldier => soldier.id), Array.from({ length: 25 }, (_, i) => maximum - 25 + i));
   assert.equal(validateState(state), true);
   unchanged(state, () => placeTower(state, 'barracks', 23, 20));
   state.nextResourceNodeId = maximum - 1; state.defeatCredits = 1;

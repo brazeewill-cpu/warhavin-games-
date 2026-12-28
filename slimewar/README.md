@@ -241,7 +241,7 @@ for supply flags, numeric limits and the existing credit rules.
 | Sprout cannon | 70 | Rapid single-target attacks |
 | Frost beacon | 100 | Slowing and area damage |
 | Ember mortar | 140 | Heavy area damage |
-| Grove barracks | 160 | Exactly five 100-HP soldiers |
+| Grove barracks | 160 | Exactly 25 100-HP soldiers |
 | Root barrier | 100 | 500 HP; blocks a tile while supplied at 10 points/sec |
 | Barrier foundry | 180 | Stores 100 charges, each costing 50 points |
 | Terrain works | 180 | Reviewed multi-tile elevation edits |
@@ -255,9 +255,12 @@ and the effect of the next purchase. Every purchase adds 35 maximum HP
 and fully repairs the structure. The cap is level 11.
 
 - Cannons, Frost beacons, mortars and Storm coils gain damage, range and firing speed.
-- Barracks deploy five soldiers at five-second intervals. The base attack interval
+- Barracks deploy 25 soldiers at five-second intervals. The base attack interval
   goes from 1.20 to 1.00 to 0.80 seconds, then drops by 0.05 per upgrade to
   0.40 seconds. Soldiers keep 100 HP and individual 100-second respawn timers.
+  The first soldier deploys immediately and the last at 120 active seconds.
+  Resume a five-soldier squad to queue 20 reinforcements behind its original
+  recruits. Expand Squad on a selected barracks to inspect each soldier.
 - Barriers, wards, foundries and terrain works gain four percentage points of
   Flood damage reduction per upgrade, up to 40%. Wards still start at 500 HP
   and require no upkeep. Armor does not change crafting or terrain prices.
