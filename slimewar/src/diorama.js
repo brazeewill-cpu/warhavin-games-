@@ -1,11 +1,118 @@
 import { builder, modelFor } from './models.js';
 import { getFloodDepth } from './flood.js';
 import { shotPosition, TILE_METRES } from './physics.js';
+import { CAMPAIGN_REGIONS } from './campaign.js';
+
+const meadow = ['#80b85f','#85bc64','#78b264','#8cbe61','#80b86a'];
+// Carry the campaign palette into the cutaway with stronger saturation.
+const palettes = new Map(CAMPAIGN_REGIONS.map(({id,colors},index)=>{
+  const shade=(rgb,delta)=>'#'+rgb.map((value,i)=>
+    Math.max(0,Math.min(255,value+delta[i])).toString(16).padStart(2,'0')).join('');
+  return [id,{
+    grass:index ? [-7,0,6,-3,3].map(n=>shade(colors.grass,[n-30,n-13,n-40])) : meadow,
+    rock:shade(colors.rock,[12,12,8]), water:shade(colors.water,[-42,6,14]),
+  }];
+}));
+export function sectorPalette(state){
+  return palettes.get(state.mission?.regionId) ?? palettes.get('first-meadow');
+}
+const corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
+const edges = [[0,1],[1,0],[0,-1],[-1,0]];
+
+// Only draw exposed cliff faces. Adjacent cells share exact boundaries,
+// including the cut through a terrace made by Terrain works.
+function tileSurface(m, tile, x, y, z, floor, neighbors, variant, occupied, palette) {
+  const water = tile.terrain === 'water', stone = tile.terrain === 'rock';
+  const color = water ? palette.water : stone ? palette.rock : palette.grass[variant % 5];
+  const rim = corners.map(([u,v]) => [x+u,y+v,z]);
+  for (let i=0; i<4; i++) {
+    const a=rim[i], b=rim[(i+1)%4], neighbor=neighbors[i];
+    const bottom=neighbor ? neighbor.elevation*.01 : floor;
+    let top=z;
+    for (const [height,shade] of [[z-.13,color],[z-.23,stone?'#566972':'#597044'],
+      [z-.54,variant%2?'#b18355':'#b78959'],[z-.64,'#d4a568'],[bottom,'#78593f']]) {
+      if (top<=bottom) break;
+      const h=Math.max(height,bottom);
+      m.face([[a[0],a[1],h],[b[0],b[1],h],[b[0],b[1],top],[a[0],a[1],top]],shade);
+      top=h;
+    }
+  }
+  m.face(rim,color);
+  if (occupied || tile.slime>0) return;
+  if (water) {
+    // Border only the exposed bank, leaving neighboring water continuous.
+    for (let i=0;i<4;i++) {
+      const n=neighbors[i];
+      if (!n || (n.terrain==='water' && n.elevation===tile.elevation)) continue;
+      const [dx,dy]=edges[i];
+      const bank=(t,d)=>[x+dx*d+dy*t,y-dy*d+dx*t,z+.012];
+      m.face([bank(-1,1),bank(1,1),bank(.86,.86),bank(-.86,.86)],'#89e0ce');
+      m.face([bank(-.86,.86),bank(.86,.86),bank(.73,.73),bank(-.73,.73)],'#54c5c9');
+    }
+    for (const sign of [-1,1]) {
+      const u=x+sign*.36, v=y+sign*(.18+.04*(variant%6));
+      m.face([[u-.28,v,z+.022],[u,v-.035,z+.022],[u+.3,v,z+.022],[u,v+.035,z+.022]],'#bcfbec');
+    }
+    return;
+  }
+  // Asymmetric patches, stones and tufts are anchored in map coordinates.
+  const u=x+((variant*7)%11-5)*.12, v=y+((variant*3)%13-6)*.09;
+  const patch=[[.37,0],[.14,.23],[-.31,.18],[-.39,-.04],[-.1,-.21],[.29,-.15]];
+  m.face(patch.map(([a,b])=>[u+a,v+b,z+.005]),stone?'#697d75':'#6ca559');
+  if (stone || variant%5===0) {
+    m.post(u,v,z,z+.105,.17,.114,stone?'#b2bbb2':'#a1ab85',5);
+    m.post(u+.212,v-.09,z,z+.067,.097,.06,'#c3c69e',5);
+  } else {
+    for (const side of [-1,0,1]) {
+      const a=u+side*.096, tip=[a+side*.096,v+.05,z+(side ? .226 : .36)];
+      const blade=[[a-.06,v,z],[a+.04,v-.057,z],[a+.06,v+.054,z]];
+      for(let k=0;k<3;k++)m.face([blade[k],blade[(k+1)%3],tip],['#4a8743','#b5d855','#75ad3a'][k]);
+    }
+  }
+}
+
+// Round exposed corners, join wet neighbors and taper the outer lip.
+// The film stays inside the occupied cells even across elevation changes.
+function floodSurface(m,tile,x,y,z,depth,neighbors,variant,surface) {
+  const cold=tile.slow>0;
+  const linked=neighbors.map(n=>n?.slime>0 && n.elevation===tile.elevation);
+  // Shared corners use a single exact grid vertex, even at T-junctions.
+  // A dry corner instead gets a pair of points to round off the bank.
+  const outline=[];
+  for(let i=0;i<4;i++){
+    const [u,v]=corners[i];
+    if(linked[(i+3)%4] || linked[i]) outline.push([u,v,i]);
+    else if(i%2) outline.push([u*.68,v,null],[u,v*.68,i]);
+    else outline.push([u,v*.68,null],[u*.68,v,i]);
+  }
+  const ring=(h,inset)=>outline.map(([u,v])=>{
+    const factor=Math.abs(u*v)===1 ? 1 : 1-inset;
+    return [x+u*factor,y+v*factor,z+h];
+  });
+  const foot=ring(0,0), lip=ring(depth*.66,0), top=ring(depth,.13);
+  const wall=cold?'#42a9ca':'#4c8c42';
+  for(let i=0;i<outline.length;i++) {
+    const j=(i+1)%outline.length, edge=outline[i][2];
+    if (edge!==null && linked[edge]) {
+      const h=surface(neighbors[edge]);
+      if (h<depth) m.face([[foot[i][0],foot[i][1],z+h],[foot[j][0],foot[j][1],z+h],top[j],top[i]],wall);
+      continue;
+    }
+    m.face([foot[i],foot[j],lip[j],lip[i]],wall);
+    m.face([lip[i],lip[j],top[j],top[i]],cold?'#b9ffff':'#c5ec57');
+  }
+  m.face(top,cold?'#7dd7e0':variant%2?'#90cc36':'#88c835');
+  if (variant%2) {
+    m.ball([x-.46,y+.29,z+depth],[.146,.129,.087],cold?'#bcfbff':'#c4f65c',6,3);
+    m.ball([x-.2,y+.44,z+depth],[.064,.064,.054],'#edffae',5,3);
+  }
+}
 
 // A seven-tile cutaway limits the cost of orbiting even on a full 20,000-tile
 // battlefield. Terrain and actors are read from the paused simulation.
 export function battlefieldScene(state, focus){
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+  const surface=t=>clamp(getFloodDepth(state,t)*.01,.04,.85);
   const col=clamp(Math.round(focus.x),3,state.width-4);
   const row=clamp(Math.round(focus.y),3,state.height-4);
   const inside=p=>p&&Math.abs(p.x-col)<=3.5&&Math.abs(p.y-row)<=3.5;
@@ -25,37 +132,38 @@ export function battlefieldScene(state, focus){
   for(const [type,p] of [['home',state.core],['neutral',state.neutral],['flood',state.flood]]){
     if(inside(p)&&p.hp!==0)units.set(key(p),type);
   }
+  const palette=sectorPalette(state);
   const cells=[];
   for(let y=row-3;y<=row+3;y++)for(let x=col-3;x<=col+3;x++){
     const tile=state.tiles[y*state.width+x];
     low=Math.min(low,level(tile));cells.push(tile);
   }
-  const base=low-1;
+  const base=low-1.3;
   ground.box([0,0,base+.11],[14.08,14.08,.22],'#1c3944');
   ground.box([0,0,base+.26],[14,14,.08],'#ce944e');
-  const meadow=['#8cbb6e','#94c774','#83b769','#a1ca77','#8dc574'];
   for(const tile of cells){
     const [x,y]=local(tile),z=level(tile);
-    high=Math.max(high,z);
+    high=Math.max(high,z+.36);
     const variant=(tile.x*179+tile.y*457+tile.x*tile.y*13)%31;
-    const color=tile.terrain==='water'?'#3d9fb6':tile.terrain==='rock'?'#89938d':meadow[variant%5];
-    const depth=z-.22-(base+.3);
-    ground.box([x,y,z-.22-depth/2],[1.997,1.997,depth],'#966a4f');
-    ground.box([x,y,z-.11],[1.986,1.986,.22],color);
     const type=units.get(key(tile));
+    const neighbors=edges.map(([dx,dy])=>{
+      const nx=tile.x+dx,ny=tile.y+dy;
+      return Math.abs(nx-col)<=3 && Math.abs(ny-row)<=3 ? state.tiles[ny*state.width+nx] : null;
+    });
+    tileSurface(ground,tile,x,y,z,base+.3,neighbors,variant,type,palette);
     if(tile.slime>0){
       wet++;
       // A shallow visible film for nearly dry cells and a display cap
       // keep the source and defenses readable even at extreme depths.
-      const liquid=clamp(getFloodDepth(state,tile)*.01,.04,.85);
-      ground.box([x,y,z+liquid/2],[1.99,1.99,liquid],tile.slow>0?'#7dd7e0':'#80bd41');
-      high=Math.max(high,z+liquid);
+      const liquid=surface(tile);
+      floodSurface(ground,tile,x,y,z,liquid,neighbors,variant,surface);
+      high=Math.max(high,z+liquid+.087);
       if(!type&&variant%3===0)instance('slime',tile,z+liquid,.7);
     }
     if(type){
-      const lift=type==='flood'?clamp(getFloodDepth(state,tile)*.01,.04,.85):.01;
-      ground.post(x,y,z+lift,z+lift+.025,.93,.93,'#49724d',10);
-      instance(type,tile,z+lift+.025,1);
+      const lift=type==='flood'?surface(tile):.01;
+      ground.post(x,y,z+lift,z+lift+.028,.99,.97,type==='flood'?'#548936':'#486249',12);
+      instance(type,tile,z+lift+.028,1);
     }else if(!tile.slime){
       if(tile.terrain==='rock')instance('rock',tile,z,.9);
       else if(tile.terrain==='water'&&variant%3===0)instance('water',tile,z,.86);
@@ -76,6 +184,6 @@ export function battlefieldScene(state, focus){
     ground.ball([...local(p),p.z],[.15,.15,.15],'#ffb232',6,4);
     high=Math.max(high,p.z+.15);
   }
-  return {base,height:high,radius:10.5,triangles,instances,
+  return {col,row,base,height:high,radius:10.5,triangles,instances,
     description:`Columns ${col-2}–${col+4} · Rows ${row-2}–${row+4} · ${wet} Flood tiles`};
 }

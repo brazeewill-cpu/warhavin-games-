@@ -181,3 +181,61 @@ test('engineering silhouettes fit one tile and mirrored receivers face outwards'
     for (const sign of [-1,1]) assert.ok(half.some(t => sign*t.normal[1] > .99));
   }
 });
+
+test('map corners and regional terrain remain deterministic without mutating the battle', async () => {
+  const { createLevel } = await import('../src/engine.js');
+  const { battlefieldScene, sectorPalette } = await import('../src/diorama.js');
+  const state = createLevel(90, 'campaign', 4);
+  const before = JSON.stringify(state);
+  const sector = battlefieldScene(state, {x:199, y:99});
+  assert.equal(sector.col,196);
+  assert.equal(sector.row,96);
+  assert.deepEqual(sector.triangles,battlefieldScene(state,{x:196,y:96}).triangles);
+  assert.notDeepEqual(sectorPalette(state),sectorPalette(createLevel(1,'campaign',4)));
+  assert.equal(JSON.stringify(state),before);
+});
+
+test('terrain omits buried walls and connects unequal Flood depths with a single step', async () => {
+  const { battlefieldScene } = await import('../src/diorama.js');
+  const tiles = Array.from({length:49},(_,i)=>({
+    x:i%7, y:Math.floor(i/7), terrain:'grass', elevation:0, slime:0, slow:0,
+  }));
+  const state = {width:7,height:7,tiles,towers:[],soldiers:[],flood:{x:0,y:0,hp:0,depths:{24:25,25:60}}};
+  const atEdge = scene=>scene.triangles.filter(t=>[t.a,t.b,t.c].every(([x,y])=>x===1 && Math.abs(y)<=1));
+  assert.equal(atEdge(battlefieldScene(state,tiles[24])).length,0);
+  tiles[24].slime=tiles[25].slime=1;
+  tiles[25].slow=1;
+  const scene=battlefieldScene(state,tiles[24]);
+  assert.match(scene.description,/2 Flood tiles/);
+  const faces=atEdge(scene);
+  assert.equal(faces.length,2);
+  assert.ok(faces.every(t=>t.normal[0]<-.99));
+  assert.deepEqual(new Set(faces.flatMap(t=>[t.a[2],t.b[2],t.c[2]])),new Set([.25,.6]));
+  tiles[25].elevation=100;
+  const cliff=atEdge(battlefieldScene(state,tiles[24]));
+  assert.ok(cliff.some(t=>t.a[2]===0 && t.normal[0]<-.99));
+});
+
+test('map GLBs retain camera-independent geometry and share repeated instances', async () => {
+  const {sampleSectors}=await import('../scripts/export-maps.mjs');
+  const {sectorGlb}=await import('../scripts/export-models.mjs');
+  for(const scene of Object.values(sampleSectors())) {
+    const {doc,data}=decode(sectorGlb(scene));
+    assert.equal(doc.nodes.length,scene.instances.length+1);
+    assert.equal(doc.meshes.length,1+new Set(scene.instances.map(i=>i.mesh.type)).size);
+    for(const [i,item] of scene.instances.entries()) {
+      const node=doc.nodes[i+1], [x,y,z]=item.origin;
+      assert.deepEqual(node.translation,[x,z,-y].map(n=>Math.fround(n)||0));
+      assert.equal(doc.meshes[node.mesh].name,MODEL_NAMES[item.mesh.type]);
+    }
+    for(const view of doc.bufferViews) {
+      assert.equal((view.byteOffset??0)%4,0);
+      assert.ok((view.byteOffset??0)+view.byteLength<=data.length);
+    }
+    for(const mesh of doc.meshes)for(const p of mesh.primitives) {
+      assert.ok(doc.materials[p.material]);
+      assert.equal(doc.accessors[p.indices].type,'SCALAR');
+      assert.equal(doc.accessors[p.attributes.NORMAL].count,doc.accessors[p.attributes.POSITION].count);
+    }
+  }
+});

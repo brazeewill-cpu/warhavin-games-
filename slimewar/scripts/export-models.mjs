@@ -27,7 +27,11 @@ function chunk(tag, data, padding = 0) {
 }
 
 export function modelGlb(type) {
-  const { triangles } = modelFor(type), name = MODEL_NAMES[type];
+  const {json,data} = meshData(modelFor(type).triangles, MODEL_NAMES[type]);
+  return encodeGlb(json,data);
+}
+
+function meshData(triangles,name) {
   const groups = new Map(), ids = new Map(), vertices = [];
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const { a, b, c, normal, normals, color } of triangles) {
@@ -76,6 +80,48 @@ export function modelGlb(type) {
       { buffer: 0, byteOffset: vertexBytes, byteLength: indexBytes, target: 34963 },
     ],
   };
+  return {json,data};
+}
+
+// Preserve the cutaway as an editable mesh and share one mesh per
+// instance type. Each block retains its own 16-bit local index space.
+export function sectorGlb(scene) {
+  const {json,data}=meshData(scene.triangles,scene.description);
+  const chunks=[data], meshes=new Map();
+  let offset=data.length;
+  for(const {mesh,origin,scale} of scene.instances) {
+    if(!meshes.has(mesh.type)) {
+      const part=meshData(mesh.triangles,MODEL_NAMES[mesh.type]);
+      const padding=(4-offset%4)%4;
+      chunks.push(Buffer.alloc(padding),part.data);
+      offset+=padding;
+      const viewBase=json.bufferViews.length, attrBase=json.accessors.length;
+      const materialBase=json.materials.length;
+      for(const view of part.json.bufferViews)
+        json.bufferViews.push({...view,byteOffset:offset+(view.byteOffset??0)});
+      for(const accessor of part.json.accessors)
+        json.accessors.push({...accessor,bufferView:accessor.bufferView+viewBase});
+      json.materials.push(...part.json.materials);
+      const [model]=part.json.meshes;
+      for(const p of model.primitives) {
+        p.attributes.POSITION+=attrBase;
+        p.attributes.NORMAL+=attrBase;
+        p.indices+=attrBase;
+        p.material+=materialBase;
+      }
+      meshes.set(mesh.type,json.meshes.length);
+      json.meshes.push(model);
+      offset+=part.data.length;
+    }
+    json.scenes[0].nodes.push(json.nodes.length);
+    json.nodes.push({name:MODEL_NAMES[mesh.type],mesh:meshes.get(mesh.type),
+      translation:yUp(origin),scale:[scale,scale,scale]});
+  }
+  json.buffers[0].byteLength=offset;
+  return encodeGlb(json,Buffer.concat(chunks));
+}
+
+function encodeGlb(json,data) {
   const header = Buffer.alloc(12), description = chunk('JSON', Buffer.from(JSON.stringify(json)), 32);
   const binary = chunk('BIN\0', data);
   header.write('glTF');

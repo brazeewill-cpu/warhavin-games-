@@ -8,8 +8,9 @@ Reset restores the starting angle. Each figure can also be selected by name.
 
 During a mission, open **Menu → 3D battlefield**. Select Home base, Flood
 core, Capture flag (when present) or Map position. Map position uses the
-cursor, falling back to the camera center. Use the map's existing column
-and row controls before opening the menu to inspect any region. The game
+cursor, falling back to the camera center. Tap the 200 × 100 locator to jump
+to any region. Focus it and use arrows for one tile or Shift + arrow for
+seven. Direction buttons work without a keyboard. The game
 remains paused and this view issues no orders. The sector shows seven rows
 and seven columns, shifting inward at map edges. It includes current terrain,
 defenses, Flood, guards and airborne rounds. Co-located guards share a figure.
@@ -157,3 +158,21 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/tow
 Open `release/slimewar-engineering.blend` to inspect the flues, lattice
 boom, medallions and curved receivers. The signal receivers use shared
 cross-sections and mirrored face winding for visibility from both sides.
+
+## Editable battlefield samples
+
+Run `node scripts/export-maps.mjs` to regenerate four GLBs under
+`release/maps/`. These are reproducible 7 × 7 snapshots from the same
+scene builder used during missions. The meadow demonstration uses extra
+resources to place defenses and raise terraces. Silverwater shows the
+shoreline and Frost Basin shows the Flood core. No save is read or changed.
+
+To assemble the four studies with Blender 4.3.2, run
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/map-studio.py
+```
+
+Move any existing `release/slimewar-maps.blend` aside before running.
+The editable objects and terrain are separate. Neither Blender nor the
+sample files are needed to play.

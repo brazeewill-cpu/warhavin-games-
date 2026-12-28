@@ -6179,3 +6179,23 @@ performance remain unverified. No game rules or schedule changes.
 
 All eight Chromium smoke scenarios and five model and physics scenarios
 passed, including the 320px gallery and touch rotation.
+
+## 0.90.17 — Connected 3D terrain and map navigation, 2026-12-28
+
+Started from 8adef788b506e8bba6758fdcff897be9bb8433e0 on an isolated
+worktree. 8e2db0b models exposed cliff layers, regional ground cover,
+joined shores and Flood depth transitions. The paused 7 × 7 inspection
+window can travel across the 200 × 100 map. Live battle controls, rules
+and saves are unchanged. Runtime 5d937952bcdcdecfee09d512d8c8f1d30820608b
+ships 41 files at 614,021 bytes (+8,174). f674b8f adds four reproducible
+GLB sectors. Blender 4.3.2 validated each study and the 19 unchanged models.
+
+Node 24.22.1 and npm 11.9.0 passed 680 tests across 71 files. Eight smoke
+and six model Chromium scenarios passed, including locator input, edge
+clamping and pause preservation. Eight launcher tests passed. The extracted
+197,281-byte package opened at localhost:3000. Cache 116 replaced 115 and
+offline recovery passed. Android debug 112 matched web assets. Ten tooling
+and three JVM checks passed. Back callback and WebView JavaScript lint
+warnings remain. Next test rapid sector navigation and sustained rendering
+on a physical phone. Device installation and upgrade remain unverified.
+This is a development candidate. Stable delivery and schedule are unchanged.

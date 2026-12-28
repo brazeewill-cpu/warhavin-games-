@@ -183,6 +183,21 @@ async function physicalCombat(page, origin) {
     renders.add(pixels);
   }
   assert.equal(renders.size, 4);
+  const locator=page.getByRole('application',{name:/Battlefield locator/});
+  const location=page.locator('.model-stage output');
+  await locator.tap({position:{x:1,y:1}});
+  assert.equal(await sector.inputValue(),'map');
+  assert.match(await location.textContent(),/Columns 1–7 · Rows 1–7/);
+  await locator.press('ArrowRight');
+  await locator.press('Shift+ArrowDown');
+  assert.match(await location.textContent(),/Columns 2–8 · Rows 8–14/);
+  await page.getByRole('button',{name:'East',exact:true}).tap();
+  assert.match(await location.textContent(),/Columns 9–15 · Rows 8–14/);
+  const box=await locator.boundingBox();
+  await locator.tap({position:{x:box.width-2,y:box.height-2}});
+  assert.match(await location.textContent(),/Columns 194–200 · Rows 94–100/);
+  await sector.selectOption('flood');
+  console.log('PASS full battlefield locator supports touch, arrows, sector steps and edge clamping');
   await page.getByRole('button', { name:'Left', exact:true }).tap();
   await advance();
   assert.ok(!renders.has(await scene.evaluate(canvas => canvas.toDataURL())));
