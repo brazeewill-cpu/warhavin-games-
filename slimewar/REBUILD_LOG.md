@@ -6148,3 +6148,34 @@ retained the two existing warnings for back navigation and WebView
 JavaScript. Next check dense Storm coil sectors on physical phones for
 orbit latency and aliasing. Android installation and upgrade still
 need device testing. No recurring automation changed.
+
+## 0.90.16 · Engineering towers · 2026-12-28 UTC
+
+Started on gameplay/engineering from development checkpoint
+a0d5af634e9ac8583fb2d75d22bb692399fc4e36, matching GitHub
+review/slimewar-0.90.15 at 95ae46cd56ff60f9674d184d22a95abd46d0aa28.
+The canonical 0.88.0 delivery remains separate.
+
+49f6098 adds open flues and return pipes, a lattice boom, twin medical
+medallions and four continuous signal receivers. A regression test
+checks tile fit and mirror winding. The receivers use 352 fewer triangles
+than the segmented prototype. Only these four GLBs changed. The 19
+models now total 26,444 triangles and their ZIP is 334,887 bytes.
+Blender 4.3.2 imported all meshes without repairs. 71696a7 adds the
+engineering study option. Both study files reopened independently.
+The game renderer produced an eight-second turntable for inspection.
+
+Runtime e3ea6948a63d7f52091c32d6c198794f708f7c88 includes 41 files and
+605,847 web bytes. Node 24.22.1 and npm 11.9.0 passed 677 tests in
+71 files. Eight launcher checks passed. The 194,150-byte extracted
+browser package launched at the default URL. Chromium retired cache 114
+and restored automatic and manual progress offline on cache 115.
+
+Android debug 111 (3,481,295 bytes) matched the web assets. Ten tooling
+and three JVM tests passed. Lint retained two warnings for the back
+callback and WebView JavaScript. Next profile repeated high-detail
+towers on physical phones. Device installation, upgrades and thermal
+performance remain unverified. No game rules or schedule changes.
+
+All eight Chromium smoke scenarios and five model and physics scenarios
+passed, including the 320px gallery and touch rotation.

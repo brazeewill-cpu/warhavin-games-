@@ -165,3 +165,19 @@ test('recessed barrel is closed with outward rim and inward bore normals', () =>
   assert.equal(faces.length,96);
   for (const count of edges.values()) assert.equal(count,2);
 });
+
+test('engineering silhouettes fit one tile and mirrored receivers face outwards', () => {
+  for (const type of ['relay','foundry','medic','terraform']) {
+    assert.ok(modelFor(type).radius <= 1, type);
+  }
+  const arc = modelFor('relay').triangles.filter(t => t.color === '#e3ffff');
+  for (const side of [-1,1]) {
+    const half = arc.filter(t => Math.sign(t.a[0]) === side);
+    assert.ok(half.length > 0);
+    for (const {a,b,c,normal} of half) {
+      // The two broad faces of each receiver must show from front and back.
+      if (a[1] === b[1] && b[1] === c[1]) assert.ok(a[1] * normal[1] > 0);
+    }
+    for (const sign of [-1,1]) assert.ok(half.some(t => sign*t.normal[1] > .99));
+  }
+});

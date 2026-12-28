@@ -1,4 +1,5 @@
 """Create a four-tower lighting study using the exported studio assets."""
+import sys
 from math import radians
 from pathlib import Path
 
@@ -6,12 +7,18 @@ import bpy
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1] / "release"
-output = root / "slimewar-towers.blend"
+engineering = "--engineering" in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else False
+output = root / ("slimewar-engineering.blend" if engineering else "slimewar-towers.blend")
 if not bpy.app.background or bpy.data.filepath or output.exists():
     raise RuntimeError("Run in a fresh background process and move any previous tower study first")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 poses = {
+    "Barrier foundry": (-1.26, 2.02, -28),
+    "Terrain works": (1.26, 2.02, -17),
+    "Mender station": (-1.26, -2.02, -28),
+    "Signal spire": (1.26, -2.02, -19),
+} if engineering else {
     "Sprout cannon": (-1.26, 1.86, -56),
     "Frost beacon": (1.26, 1.86, -19),
     "Ember mortar": (-1.26, -1.86, 32),
@@ -54,7 +61,7 @@ def point_at(data, position):
 
 camera = bpy.data.cameras.new("Tower portraits")
 camera.type = 'ORTHO'
-camera.ortho_scale = 5.55
+camera.ortho_scale = 5.95 if engineering else 5.55
 scene.camera = point_at(camera, (0, -12, 9.9))
 for name, location, color, power, size in [
     ("Key", (-4, -4, 8), (1, .87, .72), 1050, 5),

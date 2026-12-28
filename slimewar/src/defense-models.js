@@ -172,20 +172,36 @@ function foundry(m) {
   m.box([0, 0, .83], [1.11, .97, .76], steel);
   for (const s of sides) {
     m.box([s * .53, -.3, .86], [.13, .47, .83], brass);
-    m.post(s * .43, .32, .95, 1.66, .21, .145, rim, 8);
-    m.post(s * .43, .32, 1.6, 1.72, .19, .19, brass, 8);
-    m.post(s * .43, .32, 1.72, 1.74, .13, .13, iron, 8);
+    // Open flues with ceramic liners and rolled brass lips.
+    m.lathe([s * .43, .32, 0], [0, 0, 1], [
+      [1.08, 0], [1.08, .217, steel], [1.28, .207, rim], [1.31, .174, brass],
+      [1.68, .143, steel], [1.71, .195, brass], [1.79, .195, brass],
+      [1.815, .164, gold], [1.815, .121, gold], [1.6, .105, iron], [1.6, 0, '#ee6029'],
+    ], 10);
+    // Return pipes from the stacks to the furnace.
+    const pipe = [[.49, .32, 1.46], [.682, .32, 1.46], [.733, .32, 1.386],
+      [.733, .32, .797], [.733, .234, .711], [.5, .234, .711]];
+    let last;
+    for (const [x,y,z] of pipe) {
+      const point = [s*x,y,z];
+      if (last) m.rod(last, point, .064, .064, '#d89643', 8);
+      last = point;
+    }
+    for (const z of [.88, 1.29]) m.post(s*.733, .32, z, z+.07, .084, .084, gold, 8);
   }
   m.box([0, .49, .842], [.62, .055, .48], iron);
   for (const z of [.71, .84, .97]) {
     m.box([0, .52, z], [.5, .028, .066], '#ff6c26');
     m.box([0, .544, z + .042], [.54, .077, .044], rim);
   }
-  const forge = barrel(m, [0, 0, .86], [0, -1, 0]);
-  forge(.47, .55, .35, .34, brass);
-  forge(.55, .58, .28, .28, iron);
-  forge(.58, .6, .21, .2, '#ff6c26');
-  for (const x of [-.1, 0, .1]) m.box([x, -.61, .86], [.045, .06, .43], steel);
+  m.lathe([0, 0, .86], [0, -1, 0], [
+    [.454, 0], [.454, .349, steel], [.57, .35, brass], [.62, .316, gold],
+    [.62, .265, brass], [.522, .238, iron], [.522, .14, '#ff6c26'], [.542, 0, gold],
+  ], 12);
+  for (const x of [-.132, 0, .132]) {
+    m.box([x, -.589, .86], [.041, .052, x ? .466 : .55], steel);
+  }
+  radial(8, .298, (x, z) => m.rod([x, -.616, .86+z], [x, -.648, .86+z], .023, .019, iron, 6));
   // The prism matches the material used in deployed wards.
   m.post(0, -.12, 1.21, 1.33, .36, .37, brass, 8);
   m.post(0, -.12, 1.33, 1.6, .19, .31, blue, 5);
@@ -199,12 +215,22 @@ function terrainWorks(m) {
     m.box([x, .413, .718], [.109, .046, .249], iron);
     m.box([x, .439, .718], [.061, .025, .186], brass);
   }
-  m.box([-.28, -.42, .74], [.39, .04, .28], cyan);
+  m.box([-.28, -.411, .735], [.618, .054, .382], iron);
+  for (const s of sides) {
+    m.box([-.28 + s * .136, -.445, .735], [.236, .027, .275], cyan);
+    m.box([-.28 + s * .136, -.462, .838], [.231, .014, .043], ice);
+  }
+  m.box([-.28, -.485, .565], [.62, .148, .063], brass);
   m.box([-.28, 0, 1], [.81, .92, .1], brass);
   for (const s of sides) {
     m.box([-.28, s * .21, 1.42], [.21, .13, .79], brass);
     m.rod([-.56, s * .34, .86], [-.28, s * .21, 1.52], .066, .066, iron, 6);
-    m.box([.11, s * .15, 1.83], [1.53, .1, .17], brass);
+    // Lattice boom carries the pulley between two braced rails.
+    for (const z of [1.75, 1.93]) m.box([.11, s * .15, z], [1.53, .1, .067], brass);
+    const joint = i => [-.61 + i * .146, s * .15, i % 2 ? 1.93 : 1.75];
+    for (let i = 0; i < 10; i++) m.rod(joint(i), joint(i+1), .029, .029, steel, 5);
+    m.rod([-.28, s*.206, 1.83], [-.28, s*.268, 1.83], .138, .138, iron, 10);
+    m.rod([-.28, s*.268, 1.83], [-.28, s*.299, 1.83], .09, .079, gold, 6);
     m.rod([-.29, s * .15, 2.1], [.7, s * .15, 1.88], .025, .025, steel, 5);
     m.rod([.62, s * .084, 1.77], [.62, s * .084, .98], .024, .024, steel, 5);
   }
@@ -262,6 +288,17 @@ function stormCoil(m) {
 function mender(m) {
   footing(m, enamel);
   m.box([0, 0, .94], [1, .92, .93], enamel);
+  for (const s of sides) {
+    // Matching medallions face both approaches to the station.
+    m.lathe([0, 0, 1.02], [0, s, 0], [
+      [.43, 0], [.43, .343, steel], [.506, .343, brass], [.534, .312, gold],
+      [.534, .284, jade], [.516, .27, steel], [.516, 0, '#11716e'],
+    ]);
+    for (const x of [-.434, .434]) {
+      m.box([x, s*.445, 1.015], [.067, .068, .69], steel);
+      for (const z of [.756, 1.282]) m.box([x, s*.483, z], [.073, .034, .07], gold);
+    }
+  }
   m.box([0, 0, .6], [1.08, .99, .15], jade);
   m.box([0, 0, 1.41], [1.12, 1.04, .12], brass);
   m.box([0, 0, 1.51], [1.04, .98, .14], enamel);
@@ -269,10 +306,13 @@ function mender(m) {
     const x = s * .61;
     m.post(x, 0, .4, .65, .18, .17, steel, 8);
     m.post(x, 0, .65, 1.15, .14, .14, mint, 8);
+    for (const z of [.675, .849, 1.061]) m.post(x, 0, z, z+.042, .156, .156, jade, 8);
+    m.post(x, 0, 1.24, 1.337, .112, .057, brass, 8);
+    m.ball([x, 0, 1.348], [.081, .081, .08], mint, 8, 4);
     m.post(x, 0, 1.15, 1.24, .17, .17, brass, 8);
     m.rod([x, 0, 1.24], [s * .44, 0, 1.38], .065, .065, rim, 6);
-    m.box([0, s * .47, 1.02], [.22, .065, .61], mint);
-    m.box([0, s * .47, 1.02], [.61, .06, .22], mint);
+    m.box([0, s * .542, 1.02], [.163, .064, .476], mint);
+    m.box([0, s * .542, 1.02], [.476, .061, .163], mint);
   }
   m.box([0, 0, 1.63], [.24, .76, .12], mint);
   m.box([0, 0, 1.63], [.76, .24, .11], mint);
@@ -287,14 +327,39 @@ function signalSpire(m) {
   });
   m.post(0, 0, .98, 1.08, .38, .35, rim, 9);
   m.post(0, 0, 1.45, 1.58, .23, .23, brass, 9);
-  m.ball([0, 0, 1.8], [.25, .25, .25], cyan);
-  // Twin signal arcs on either side of the emitter.
+  m.post(0, 0, .5, 1.48, .079, .079, cyan, 8);
+  m.post(0, 0, 1.08, 1.164, .327, .254, brass, 9);
+  m.ball([0, 0, 1.8], [.25, .25, .25], cyan, 12, 8);
+  // Four curved receivers, each fastened to the mast at its lower tip.
   for (const s of sides) {
     for (const r of [.45, .71]) {
-      const point = a => [s * Math.cos(a) * r, 0, 1.75 + Math.sin(a) * r];
-      for (let i = -2; i < 2; i++) m.rod(point(i * .32), point((i + 1) * .32), .046, .046, ice, 6);
+      const point = (a, radius = r, y = 0) =>
+        [s * Math.cos(a) * radius, y, 1.75 + Math.sin(a) * radius];
+      m.rod([0, 0, 1.106], point(-.72), .057, .041, steel, 6);
+      // Share each hexagonal cross-section. Reflecting the receiver
+      // reverses winding, so flip its faces to keep both arcs visible.
+      const face = (points, color) => m.face(s < 0 ? points.reverse() : points, color);
+      const section = a => [
+        point(a, r - .048), point(a, r - .02, -.054), point(a, r + .043, -.054),
+        point(a, r + .082), point(a, r + .043, .054), point(a, r - .02, .054),
+      ];
+      let previous = section(-.72);
+      face([...previous].reverse(), blue);
+      for (let i = 1; i <= 10; i++) {
+        const next = section(-.72 + i * .144);
+        for (let j = 0; j < 6; j++) {
+          const k = (j + 1) % 6;
+          face([previous[j], previous[k], next[k], next[j]], j === 2 || j === 3 ? blue : ice);
+        }
+        previous = next;
+      }
+      face(previous, blue);
+      for (const angle of [-.72, .72]) {
+        const [x,y,z] = point(angle);
+        m.rod([x,y-.076,z], [x,y+.076,z], .086, .086, brass, 8);
+        m.rod([x,y-.09,z], [x,y+.09,z], .043, .043, cyan, 6);
+      }
     }
-    m.rod([s * .58, 0, 1.32], [0, 0, 1.08], .042, .042, rim, 6);
   }
 }
 

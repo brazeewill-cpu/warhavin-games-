@@ -81,7 +81,7 @@ classic rules. Use this release or newer to resume physical battles.
 
 ## Models and verification
 
-The 19 original meshes use 23,740 triangles in total. The board, sector
+The 19 original meshes use 26,444 triangles in total. The board, sector
 viewer and exporter use the same Z-up source geometry. The interactive
 turntable uses a depth buffer and only repaints on input. Its software
 renderer works offline without an external 3D engine.
@@ -145,3 +145,15 @@ color of the band from the previous ring. Start and finish on the axis.
 After the lip, decrease distance to form the bore. The cap at the bore
 floor faces the muzzle. The Storm coil uses two mirrored sweeps with
 opposite winding to keep both copper surfaces facing outward.
+
+For the Barrier foundry, Terrain works, Mender station and Signal spire,
+use the same studio with the engineering option. The two studies have
+separate output names so both can coexist.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/tower-study.py -- --engineering
+```
+
+Open `release/slimewar-engineering.blend` to inspect the flues, lattice
+boom, medallions and curved receivers. The signal receivers use shared
+cross-sections and mirrored face winding for visibility from both sides.
