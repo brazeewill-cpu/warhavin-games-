@@ -108,13 +108,18 @@ function floodSurface(m,tile,x,y,z,depth,neighbors,variant,surface) {
   }
 }
 
+// Clamp each input before applying the next, even between rendered frames.
+export function sectorCenter(state,x,y){
+  return {x:Math.min(state.width-4,Math.max(3,Math.round(x))),
+    y:Math.min(state.height-4,Math.max(3,Math.round(y)))};
+}
+
 // A seven-tile cutaway limits the cost of orbiting even on a full 20,000-tile
 // battlefield. Terrain and actors are read from the paused simulation.
 export function battlefieldScene(state, focus){
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
   const surface=t=>clamp(getFloodDepth(state,t)*.01,.04,.85);
-  const col=clamp(Math.round(focus.x),3,state.width-4);
-  const row=clamp(Math.round(focus.y),3,state.height-4);
+  const {x:col,y:row}=sectorCenter(state,focus.x,focus.y);
   const inside=p=>p&&Math.abs(p.x-col)<=3.5&&Math.abs(p.y-row)<=3.5;
   const tileAt=p=>state.tiles[Math.round(p.y)*state.width+Math.round(p.x)];
   const level=tile=>tile.elevation*.01;

@@ -1,4 +1,4 @@
-import { battlefieldOverview, battlefieldScene, sectorPalette } from './diorama.js';
+import { battlefieldOverview, battlefieldScene, sectorCenter, sectorPalette } from './diorama.js';
 import { MODEL_NAMES, modelFor } from './models.js';
 import { createModelSurface } from './model-renderer.js';
 
@@ -16,37 +16,52 @@ export function mountGallery(content, {node, menuButton, isCurrent},battle=null)
   const info=node('output',undefined,{'aria-live':'polite'});
   const draw=createModelSurface(canvas);
   let scene=null,locator=null,overview=null;
-  function visit(x,y){
-    if(!isCurrent())return;
-    const position={x,y};
-    select.value='map';
-    canvas.setAttribute('aria-label','Map position in 3D');
-    scene=battlefieldScene(battle.state,position);
-    info.textContent=scene.description;
-    locator.update(scene);
-    render();
+  let yaw=.42,pitch=.53,pointer=null,scheduled=null,pending=null;
+  function schedule(){
+    if(scheduled===null)scheduled=requestAnimationFrame(render);
   }
-  let yaw=.42,pitch=.53,pointer=null,scheduled=false;
-  function render(){
-    scheduled=false;
+  function visit(position){
     if(!isCurrent())return;
+    if(select.value!=='map'){
+      select.value='map';
+      canvas.setAttribute('aria-label','Map position in 3D');
+    }
+    if(!pending && scene.col===position.x && scene.row===position.y)return;
+    pending=position;
+    schedule();
+  }
+  function render(){
+    scheduled=null;
+    if(!isCurrent())return;
+    if(pending){
+      if(scene.col!==pending.x || scene.row!==pending.y){
+        scene=battlefieldScene(battle.state,pending);
+        info.textContent=scene.description;
+        locator.update(scene);
+      }
+      pending=null;
+    }
     draw(scene??select.value,yaw,pitch);
   }
   function rotate(dx,dy){
     yaw=(yaw+dx)%(2*Math.PI);
     pitch=Math.max(battle ? .18 : -1.46,Math.min(1.46,pitch+dy));
-    if(!scheduled){scheduled=true;requestAnimationFrame(render);}
+    schedule();
   }
-  function reset(){
-    pointer=null;yaw=.42;pitch=battle ? .72 : .53;
+  function reset(keepPosition=false){
+    if(scheduled!==null)cancelAnimationFrame(scheduled);
+    pointer=null;
     const type=select.value;
+    yaw=type==='full' ? .14 : .42;
+    pitch=type==='full' ? 1.05 : battle ? .72 : .53;
+    if(keepPosition){render();return;}
+    pending=null;
     canvas.setAttribute('aria-label',names[type]+' in 3D');
     if(battle){
       const point=type==='map'?battle.map:type==='home'?battle.state.core:battle.state[type];
       if(type==='full'){
         overview??=battlefieldOverview(battle.state);
         scene=overview;
-        yaw=.14;pitch=1.05;
       }else scene=battlefieldScene(battle.state,point);
       locator.update(scene);
     }
@@ -82,7 +97,7 @@ export function mountGallery(content, {node, menuButton, isCurrent},battle=null)
   stage.append(canvas,info);
   const controls=node('div',undefined,{class:'model-controls'});
   controls.append(menuButton('Left',()=>rotate(-.45,0)),menuButton('Right',()=>rotate(.45,0)),
-    menuButton('Up',()=>rotate(0,.25)),menuButton('Down',()=>rotate(0,-.25)),menuButton('Reset',reset));
+    menuButton('Up',()=>rotate(0,.25)),menuButton('Down',()=>rotate(0,-.25)),menuButton('Reset',()=>reset(true)));
   gallery.append(picker,stage,controls,node('p','Drag or use the arrow keys to rotate and tilt.',{id:'orbit-help'}));
   if(battle){
     locator=mapLocator(battle.state,node,menuButton,visit);
@@ -93,7 +108,7 @@ export function mountGallery(content, {node, menuButton, isCurrent},battle=null)
 
 // The locator owns a snapshot of the paused map. Moving its frame never
 // moves the live camera or queues a gameplay command.
-function mapLocator(state,node,menuButton,visit){
+function mapLocator(state,node,menuButton,onVisit){
   const {width,height}=state;
   const panel=node('div',undefined,{class:'sector-locator'});
   const caption=node('p','Tap the map or use its arrow keys to explore. Shift moves seven tiles. Select Full map for the overview. Teal marks home, gold the flag and red the Flood core.',{id:'sector-help'});
@@ -116,6 +131,11 @@ function mapLocator(state,node,menuButton,visit){
   }
   const background=ctx.getImageData(0,0,map.width,map.height);
   let col,row;
+  function visit(x,y){
+    const position=sectorCenter(state,x,y);
+    col=position.x;row=position.y;
+    onVisit(position);
+  }
   function update(scene){
     ctx.putImageData(background,0,0);
     if(scene.col===undefined){

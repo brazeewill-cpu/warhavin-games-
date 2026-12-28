@@ -193,28 +193,74 @@ async function physicalCombat(page, origin) {
   await advance();
   assert.notEqual(await scene.evaluate(canvas=>canvas.toDataURL()),full);
   await locator.press('ArrowLeft');
+  await advance();
   assert.match(await location.textContent(),/Columns 97–103 · Rows 48–54/);
   await sector.selectOption('full');
   assert.equal(await scene.evaluate(canvas=>canvas.toDataURL()),full);
   console.log('PASS full 3D map rotates and returns from detailed inspection');
   await locator.tap({position:{x:1,y:1}});
+  await advance();
   assert.equal(await sector.inputValue(),'map');
   assert.match(await location.textContent(),/Columns 1–7 · Rows 1–7/);
   await locator.press('ArrowRight');
   await locator.press('Shift+ArrowDown');
+  await advance();
   assert.match(await location.textContent(),/Columns 2–8 · Rows 8–14/);
   await page.getByRole('button',{name:'East',exact:true}).tap();
+  await advance();
   assert.match(await location.textContent(),/Columns 9–15 · Rows 8–14/);
   const box=await locator.boundingBox();
   await locator.tap({position:{x:box.width-2,y:box.height-2}});
+  await advance();
   assert.match(await location.textContent(),/Columns 194–200 · Rows 94–100/);
+  // Start in the bottom-right corner. A blocked step must not eat the
+  // first reverse step, even if all the input arrives in one frame.
+  const burst=await locator.evaluate(async map=>{
+    const canvas=document.querySelector('#model-turntable');
+    const ctx=canvas.getContext('2d'), paint=ctx.putImageData;
+    let paints=0;
+    ctx.putImageData=function(...args){paints++;return paint.apply(this,args);};
+    try{
+      const press=(key,shiftKey=false)=>map.dispatchEvent(new KeyboardEvent('keydown',
+        {key,shiftKey,bubbles:true,cancelable:true}));
+      for(let i=0;i<10;i++)press('ArrowRight');
+      for(let i=0;i<20;i++)press('ArrowLeft');
+      for(let i=0;i<5;i++)press('ArrowUp',true);
+      canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));
+      await window.advance(0);
+      return paints;
+    }finally{ctx.putImageData=paint;}
+  });
+  assert.match(await location.textContent(),/Columns 174–180 · Rows 59–65/);
+  assert.equal(burst,1,'35 locator steps and rotation should draw one scene');
+  await page.getByRole('button',{name:'Reset',exact:true}).tap();
+  assert.match(await location.textContent(),/Columns 174–180 · Rows 59–65/);
+  await locator.evaluate(map=>{
+    map.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));
+    const picker=document.querySelector('[aria-label="Battlefield sector"]');
+    picker.value='full';
+    picker.dispatchEvent(new Event('change'));
+  });
+  await advance();
+  assert.equal(await scene.evaluate(canvas=>canvas.toDataURL()),full);
+  console.log('PASS rapid sector steps share a paint, reset keeps position and new selections win');
   await sector.selectOption('flood');
   console.log('PASS full battlefield locator supports touch, arrows, sector steps and edge clamping');
   await page.getByRole('button', { name:'Left', exact:true }).tap();
   await advance();
   assert.ok(!renders.has(await scene.evaluate(canvas => canvas.toDataURL())));
   assert.ok(await page.locator('#menu').evaluate(menu => menu.scrollWidth <= menu.clientWidth + 1));
+  // Queue a final step in the same event as dismissal. Its frame must
+  // leave the old canvas untouched after the menu loses ownership.
+  const oldScene=await scene.elementHandle();
+  const lastFrame=await oldScene.evaluate(canvas=>canvas.toDataURL());
+  await locator.evaluate(map=>document.querySelector('#menu-close').addEventListener('click',()=>{
+    map.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',shiftKey:true}));
+  },{capture:true,once:true}));
   await page.locator('#menu-close').tap();
+  await advance();
+  assert.equal(await oldScene.evaluate(canvas=>canvas.toDataURL()),lastFrame);
+  await oldScene.dispose();
   assert.deepEqual(await checkpoint(), saved);
   console.log('PASS 3D battlefield shows four sectors without advancing the paused shot');
   await page.reload({ waitUntil:'networkidle' });

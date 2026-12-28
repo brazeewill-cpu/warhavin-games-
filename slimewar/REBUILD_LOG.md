@@ -6246,3 +6246,28 @@ web assets and the previous signing certificate. Ten tooling and three
 JVM tests passed with two existing back callback and JavaScript lint
 warnings. Next measure sustained rotation, input latency and upgrades
 on a physical phone. Stable delivery and recurrence remain unchanged.
+
+## 0.90.20 — Rapid 3D locator input, 2026-12-28
+
+Started at ebccf2d236ed3df573f1c4d11c83f0c232802d41, matching the
+0.90.19 GitHub review. 4490071 applies each locator step at the map
+bounds and shares a scheduled draw with rotation. Reset keeps the
+inspected location. A new selection supersedes pending input and
+closing the menu prevents stale draws. Runtime fc6b71ae5fcdc0760bba643efd96b3c827557ccd
+ships 41 web files at 620,439 bytes (+794).
+
+The new Chromium regression test observed 36 paints before the fix
+and one after 35 locator steps and one rotation in a single burst.
+Three further bursts on synthetic dense level 100 terrain produced
+the same counts and matching final pixels and coordinates across
+builds. No active simulation or save format changes.
+
+Node 24.22.1 and npm 11.9.0 passed 684 tests across 71 files. Chromium
+passed eight smoke, eight 3D and 19 rapid input and recovery scenarios.
+Eight launcher tests passed. The 199,605-byte extracted ZIP launched
+at localhost:3000 and cache 119 replaced 118 with offline save recovery.
+Android debug 115 matched the web build and prior signing certificate.
+Ten tooling and three JVM tests passed. Two existing lint warnings cover
+the back callback and WebView JavaScript. ADB listed no connected device.
+Next test rapid navigation on a phone and verify upgrades from 114.
+Stable release and recurring schedule unchanged.

@@ -18,7 +18,10 @@ Tap the locator to inspect a sector or select Home base, Flood
 core, Capture flag (when present) or Map position. Map position uses the
 cursor, falling back to the camera center. Tap the 200 × 100 locator to jump
 to any region. Focus it and use arrows for one tile or Shift + arrow for
-seven. Direction buttons work without a keyboard. The game
+seven. Direction buttons work without a keyboard. Rapid moves apply in
+order, with each step stopping at the map edge. Only the last sector of
+each frame is drawn. Reset restores the angle and keeps that sector.
+Choosing another destination supersedes pending movement. The game
 remains paused and this view issues no orders. The sector shows seven rows
 and seven columns, shifting inward at map edges. It includes current terrain,
 defenses, Flood, guards and airborne rounds. Co-located guards share a figure.
