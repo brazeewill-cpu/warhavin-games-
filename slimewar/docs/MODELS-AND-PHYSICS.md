@@ -81,7 +81,7 @@ classic rules. Use this release or newer to resume physical battles.
 
 ## Models and verification
 
-The 19 original meshes use 22,046 triangles in total. The board, sector
+The 19 original meshes use 23,740 triangles in total. The board, sector
 viewer and exporter use the same Z-up source geometry. The interactive
 turntable uses a depth buffer and only repaints on input. Its software
 renderer works offline without an external 3D engine.
@@ -125,3 +125,23 @@ asset grouped by role. The studio collection holds the camera and three
 area lights. Use F12 to render the arrangement. Move an existing studio
 file before regenerating it. Edits to the scene stay in Blender and do
 not modify the procedural game models.
+
+### Tower close-ups
+
+After generating the studio, use Blender 4.3.2 to isolate the four
+artillery and energy towers under three area lights.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/tower-study.py
+```
+
+Open `release/slimewar-towers.blend` and press F12 to render. The scene
+contains independent copies of the four assets. Move an existing study
+before regenerating it. Neither Blender scene ships with the game.
+
+The cannon and mortar use a closed revolved profile. Profile entries
+specify distance along the unnormalized barrel vector, radius and the
+color of the band from the previous ring. Start and finish on the axis.
+After the lip, decrease distance to form the bore. The cap at the bore
+floor faces the muzzle. The Storm coil uses two mirrored sweeps with
+opposite winding to keep both copper surfaces facing outward.

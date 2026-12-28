@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createModelSurface } from '../src/model-renderer.js';
 import { TOWER_TYPES } from '../src/engine.js';
-import { MODEL_NAMES, modelFor } from '../src/models.js';
+import { builder, MODEL_NAMES, modelFor } from '../src/models.js';
 import { modelGlb } from '../scripts/export-models.mjs';
 
 const types = Object.keys(MODEL_NAMES);
@@ -145,4 +145,23 @@ test('shared Flood lighting matches independent normals after orbit and reset', 
   assert.notDeepEqual(front, back);
   assert.deepEqual(back, render(independent, 3.4));
   assert.deepEqual(front, render(mesh, .2));
+});
+
+test('recessed barrel is closed with outward rim and inward bore normals', () => {
+  const faces = [];
+  builder(faces).lathe([0,0,0], [0,0,1], [
+    [0,0], [0,1,'base'], [2,1,'outer'], [2,.7,'lip'], [1,.7,'bore'], [1,0,'floor'],
+  ], 12);
+  const edges = new Map();
+  for (const {a,b,c,normal:[x,y,z],color} of faces) {
+    if (color === 'outer') assert.ok(x*a[0]+y*a[1] > 0);
+    if (color === 'bore') assert.ok(x*a[0]+y*a[1] < 0);
+    if (color === 'lip' || color === 'floor') assert.ok(z > .99);
+    for (const [p,q] of [[a,b],[b,c],[c,a]]) {
+      const key = [p,q].sort().join('|');
+      edges.set(key,(edges.get(key) ?? 0)+1);
+    }
+  }
+  assert.equal(faces.length,96);
+  for (const count of edges.values()) assert.equal(count,2);
 });

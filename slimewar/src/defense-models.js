@@ -40,13 +40,17 @@ function sprout(m) {
     m.rod([-.1, side * .42, .94], [-.1, side * .54, .94], .24, .21, brass);
     m.rod([-.1, side * .54, .94], [-.1, side * .58, .94], .13, .1, mint);
   }
-  const tube = barrel(m, [-.08, 0, .99], [.86, -.12, .63]);
-  tube(.22, .82, .31, .2, steel);
-  tube(.4, .5, .31, .29, jade);
-  tube(.76, .87, .26, .28, brass);
-  tube(.87, 1, .28, .28, enamel);
-  tube(1, 1.02, .204, .19, iron);
-  tube(1.02, 1.04, .12, .1, '#b7ed59');
+  m.lathe([-.08, 0, .99], [.86, -.12, .63], [
+    [.22, 0], [.22, .31, steel], [.4, .28, steel], [.4, .31, brass],
+    [.5, .29, jade], [.5, .25, gold], [.74, .201, steel], [.78, .27, brass],
+    [.84, .28, gold], [.96, .28, enamel], [1, .25, jade], [1, .195, brass],
+    [.97, .17, iron], [.82, .155, steel], [.82, .108, iron], [.86, 0, '#b7ed59'],
+  ]);
+  for (const side of sides) {
+    // Twin hinge plates carry the breech on the rotating pedestal.
+    m.rod([-.1, side * .39, .56], [-.1, side * .48, .94], .126, .17, steel, 6);
+    m.rod([-.1, side * .58, .94], [-.1, side * .62, .94], .063, .05, enamel, 6);
+  }
 }
 
 function frost(m) {
@@ -57,23 +61,39 @@ function frost(m) {
     m.rod([x * .6, y * .6, .64], [x, y, 1.03], .06, .14, blue, 5);
     m.rod([x, y, 1.03], [x * 1.29, y * 1.29, 1.31], .14, 0, ice, 5);
   });
-  m.post(0, 0, .81, 1.23, .14, .4, blue, 6);
-  m.post(0, 0, 1.23, 1.7, .4, .33, cyan, 6);
-  m.post(0, 0, 1.7, 2.2, .33, 0, ice, 6);
+  // Stagger the shoulders of the crystal to split each facet into a kite.
+  const ring = (i, r, z) => [r * Math.cos(i * Math.PI / 3), r * Math.sin(i * Math.PI / 3), z];
+  const shoulder = i => ring(i, .39, i % 2 ? 1.55 : 1.77);
+  for (let i = 0; i < 6; i++) {
+    const a = ring(i, .42, 1.23), b = ring(i + 1, .42, 1.23);
+    const c = shoulder(i + 1), d = shoulder(i);
+    m.face([b, a, [0, 0, .78]], i % 2 ? blue : '#176899');
+    m.face([a, b, d], i % 2 ? '#28b6e8' : cyan);
+    m.face([b, c, d], i % 2 ? cyan : '#a8f7ff');
+    m.face([d, c, [0, 0, 2.24]], i % 2 ? ice : '#88efff');
+    // Forked lower prongs surround the suspended core.
+    const root = ring(i, .603, 1.176);
+    m.rod(root, ring(i, .81, 1.29), .073, 0, cyan, 5);
+    m.rod(ring(i, .366, .79), ring(i, .39, .862), .101, .106, gold, 6);
+  }
 }
 
 function mortar(m) {
   footing(m, '#bd5028');
-  const tube = barrel(m, [.13, .02, .8], [-.46, -.29, 1.03]);
-  tube(-.2, .8, .36, .29, steel);
-  tube(.2, .41, .4, .38, '#dc572b');
-  tube(.57, .66, .34, .34, brass);
-  tube(.76, .98, .41, .44, '#ee7833');
-  tube(.98, 1.04, .44, .43, gold);
-  tube(1.04, 1.045, .32, .32, iron);
-  tube(1.045, 1.05, .19, .18, '#ff4c1b');
-  tube(1.05, 1.055, .09, .09, '#ffdb55');
+  m.lathe([.13, .02, .8], [-.46, -.29, 1.03], [
+    [-.2, 0], [-.2, .36, steel], [.2, .34, steel], [.2, .4, brass],
+    [.38, .4, '#dc572b'], [.42, .36, brass], [.42, .32, iron],
+    [.57, .305, steel], [.57, .34, brass], [.66, .34, gold], [.66, .3, steel],
+    [.74, .29, steel], [.79, .413, brass], [.96, .44, '#ee7833'],
+    [1, .45, brass], [1.04, .417, gold], [1.04, .32, gold],
+    [.99, .285, rim], [.8, .263, iron], [.77, .215, '#972d1c'],
+    [.77, .105, '#ff4c1b'], [.79, 0, '#ffdb55'],
+  ]);
   for (const s of sides) {
+    m.box([s * .44, 0, .54], [.24, .68, .12], brass);
+    for (const y of [-.193, .193]) {
+      m.rod([s * .52, y, .677], [s * .56, y, .677], .049, .042, gold, 6);
+    }
     m.box([s * .44, 0, .7], [.18, .59, .47], wood);
     m.rod([0, 0, .94], [s * .59, 0, .94], .23, .23, rim);
     m.rod([s * .59, 0, .94], [s * .63, 0, .94], .16, .14, brass, 6);
@@ -209,6 +229,28 @@ function stormCoil(m) {
       const z = .73 + i * .19;
       m.post(x, 0, z, z + .11, .25, .19, i % 2 ? '#bf84f2' : violet, 10);
     }
+    // A continuous copper winding wraps each insulator, mirrored on the pair.
+    const turn = i => {
+      const angle = i * Math.PI / 5;
+      const point = (r, dz) => [x + s * r * Math.cos(angle), r * Math.sin(angle), .694 + .019 * i + dz];
+      const ring = [point(.292, 0), point(.264, -.028), point(.236, 0), point(.264, .028)];
+      return s < 0 ? ring.reverse() : ring;
+    };
+    let previous = turn(0);
+    m.face([...previous].reverse(), brass);
+    for (let i = 1; i <= 40; i++) {
+      const next = turn(i);
+      for (let j = 0; j < 4; j++) {
+        const k = (j + 1) % 4;
+        m.face([previous[j], previous[k], next[k], next[j]], '#d89643');
+      }
+      previous = next;
+    }
+    m.face(previous, brass);
+    for (const z of [.694, 1.454]) {
+      m.rod([x + s * .15, 0, z], [x + s * .291, 0, z], .046, .039, gold, 6);
+    }
+    m.post(x, 0, 1.442, 1.518, .199, .234, brass, 10);
     m.ball([x, 0, 1.7], [.26, .26, .26], '#d9baff', 10, 6);
   }
   const arc = [[-.4, 0, 1.71], [-.06, 0, 1.98], [.01, 0, 1.5], [.42, 0, 1.75]];

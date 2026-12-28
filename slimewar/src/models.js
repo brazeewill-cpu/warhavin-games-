@@ -76,9 +76,26 @@ export function builder(triangles, bevel = false) {
       [x+(u*w*cos-v*d*sin)/2,y+(v*d*cos+u*w*sin)/2,height]);
     solid(layer(z-h/2),layer(z+h/2),color);
   }
+  function radialFrame(axis) {
+    const u=unit(cross(Math.abs(axis[2])>.95?[0,1,0]:[0,0,1],axis));
+    return [u,cross(axis,u)];
+  }
+  // Sweep a profile around a local axis. Moving back down the axis
+  // after the lip produces inward-facing bore walls without hidden caps.
+  function lathe(origin,direction,profile,sides=16) {
+    const [u,v]=radialFrame(unit(direction));
+    let previous;
+    for(const [t,r,color] of profile) {
+      const center=origin.map((c,i)=>c+t*direction[i]);
+      const ring=r===0?[center]:circle(sides,a=>center.map((c,i)=>
+        c+r*(Math.cos(a)*u[i]+Math.sin(a)*v[i])));
+      if(previous)band(previous,ring,color);
+      previous=ring;
+    }
+  }
   function rod(start,end,r1,r2,color,sides=10) {
     const axis=unit(difference(end,start));
-    const u=unit(cross(Math.abs(axis[2])>.95?[0,1,0]:[0,0,1],axis)),v=cross(axis,u);
+    const [u,v]=radialFrame(axis);
     const ring=(center,r)=>r===0?[center]:circle(sides,t=>
       center.map((c,i)=>c+r*(Math.cos(t)*u[i]+Math.sin(t)*v[i])));
     solid(ring(start,r1),ring(end,r2),color);
@@ -108,7 +125,7 @@ export function builder(triangles, bevel = false) {
       t.normals=[gradient(t.a),gradient(t.b),gradient(t.c)];
     }
   }
-  return {face,box,rod,post,ball};
+  return {face,box,rod,post,ball,lathe};
 }
 
 export function modelFor(type) {

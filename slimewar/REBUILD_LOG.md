@@ -6114,3 +6114,37 @@ Lint reported zero errors and two existing warnings for the back
 callback and WebView JavaScript. Device installation, upgrade, thermal
 behavior and sustained orbit performance remain unverified. No game
 rules or scheduling configuration changed.
+
+## 0.90.15 · Tower modeling · 2026-12-28 UTC
+
+Started from development checkpoint 736a689dfd7afa1475df789482ffc3ac257ae0ff
+on gameplay/sculpt, matching the game tree on GitHub review/slimewar-0.90.14
+at 9d5127fa6dce7305c93f539fc3c16b2a47ad5f8d. Isolated on gameplay/artillery.
+The stable 0.88.0 pointer remains separate.
+
+219af10 adds a closed surface of revolution with inward bore walls on
+the Sprout cannon and Ember mortar. The Frost beacon has alternating
+crystal shoulders and split prongs. Two continuous copper helices wrap
+the Storm coil. A test checks closure and face orientation. Gameplay,
+collision, saves and input are unchanged.
+
+Runtime af58218cf28eb1b34ee1bc1f1b88bced7b028b92 has 41 web files
+(602,643 bytes), 2,887 bytes more than 0.90.14. The 193,095-byte browser
+ZIP grew by 941 bytes. Of 19 GLBs, 15 matched the previous exports
+byte for byte. The model pack is 302,734 bytes. Blender 4.3.2 imported
+all 23,740 triangles without repairs. The collection and separate
+four-tower study are available through docs/MODELS-AND-PHYSICS.md.
+
+Node 24.22.1 and npm 11.9.0 passed validation with 676 tests in 71
+files. All eight launcher tests, eight Chromium smoke cases and five
+model and physics cases passed. The extracted ZIP ran at its default
+URL and the browser upgraded cache 113 to 114 with offline recovery
+of the checkpoint, manual slot and Flood coverage. Both Blender scenes
+reopened and rendered. The tower study has no external libraries.
+
+Android debug 110 (3,480,059 bytes) matched the web files and previous
+debug certificate. Ten tooling tests and three JVM cases passed. Lint
+retained the two existing warnings for back navigation and WebView
+JavaScript. Next check dense Storm coil sectors on physical phones for
+orbit latency and aliasing. Android installation and upgrade still
+need device testing. No recurring automation changed.
