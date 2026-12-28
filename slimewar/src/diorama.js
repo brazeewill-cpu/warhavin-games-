@@ -208,6 +208,14 @@ export function battlefieldOverview(state) {
   }
   for(const t of state.towers)colors[t.y*w+t.x]='#15394d';
   const left=-w*unit/2, north=h*unit/2, floor=low-5;
+  // These quads are axis aligned by construction. Reuse their five
+  // directions instead of normalizing two cross products per rectangle.
+  // Preserve the first north-facing triangle's signed zero for GLB parity.
+  const up=[0,0,1],south=[0,-1,0],northA=[-0,1,0],northB=[0,1,0];
+  const east=[1,0,0],west=[-1,0,0];
+  function quad(a,b,c,d,color,normal){
+    triangles.push({a,b,c,normal,color},{a,b:c,c:d,normal:normal===northA?northB:normal,color});
+  }
   const used=new Uint8Array(tiles.length);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x;
@@ -222,7 +230,7 @@ export function battlefieldOverview(state) {
     }
     for(let v=y;v<bottom;v++)used.fill(1,v*w+x,v*w+end);
     const a=left+x*unit,b=left+end*unit,c=north-y*unit,d=north-bottom*unit;
-    mesh.face([[a,d,z],[b,d,z],[b,c,z],[a,c,z]],color);
+    quad([a,d,z],[b,d,z],[b,c,z],[a,c,z],color,up);
   }
   // Visit each grid boundary once. Winding faces the lower neighbor.
   for(const horizontal of [true,false]){
@@ -240,8 +248,11 @@ export function battlefieldOverview(state) {
           if((line && heights[k-stride]!==before)||(line<lines && heights[k]!==after))break;
         }
         const point=(p,z)=>[left+unit*(horizontal?p:line),north-unit*(horizontal?line:p),z];
-        const face=[point(start,after),point(end,after),point(end,before),point(start,before)];
-        mesh.face(horizontal?face:face.reverse(),line===0||line===lines?'#865839':'#557050');
+        const color=line===0||line===lines?'#865839':'#557050';
+        if(horizontal)quad(point(start,after),point(end,after),point(end,before),point(start,before),
+          color,before>after?south:northA);
+        else quad(point(start,before),point(end,before),point(end,after),point(start,after),
+          color,before>after?east:west);
         start=end;
       }
     }

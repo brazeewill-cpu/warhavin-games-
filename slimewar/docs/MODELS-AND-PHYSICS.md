@@ -195,3 +195,13 @@ Allow about 60 MB for the full set. Use a glTF 2.0 viewer or Blender.
 These relief meshes use the same surfaces as Full map. They omit
 individual props, soldiers and projectiles. Use the sector studies
 for close-ups. The playable build generates its own meshes on demand.
+
+## Profile full-map rotation
+
+Run `node scripts/benchmark-relief.mjs` from the checkout root. Supply the
+path to an earlier trusted checkout as an argument to compare all rendered
+pixels. The command fails on a digest mismatch. It measures mesh construction
+and twelve 480-pixel rotations on level 100 and two synthetic heavily edited
+maps. Pixel hashing happens outside the paint timer. Repeat on an idle host
+before comparing timings. Phone graphics, input and compositing need separate
+device tests.

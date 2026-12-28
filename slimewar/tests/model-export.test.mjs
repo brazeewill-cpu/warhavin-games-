@@ -286,3 +286,34 @@ test('large relief exports preserve vertex references past the reserved 16-bit i
   assert.equal(indices.componentType,5125);
   assert.equal(data.readUInt32LE(doc.bufferViews[1].byteOffset+4*(indices.count-1)),65537);
 });
+
+test('relief normals match geometric winding and independent lighting across opposite headings',async()=>{
+  const {createLevel}=await import('../src/engine.js');
+  const {battlefieldOverview}=await import('../src/diorama.js');
+  const state=createLevel(15);
+  for(const t of state.tiles){
+    t.elevation=10*((t.x%4)-(t.y%3));
+    if(t.x%7===0)t.elevation=-1000;
+  }
+  const scene=battlefieldOverview(state);
+  const triangles=[],reference=builder(triangles);
+  for(const {a,b,c,color} of scene.triangles)reference.face([a,b,c],color);
+  for(let i=0;i<triangles.length;i++){
+    const t=triangles[i];
+    assert.deepEqual(scene.triangles[i].normal,t.normal);
+    // Independent per-vertex normals bypass the flat lighting cache.
+    t.normals=[t.normal.slice(),t.normal.slice(),t.normal.slice()];
+  }
+  let frame;
+  const paint=createModelSurface({width:128,getContext:()=>({
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    putImageData:image=>{frame=image.data.slice();},
+  })});
+  for(const yaw of [.42,3.5,.42]){
+    paint(scene,yaw,.8);
+    const actual=frame;
+    paint({...scene,triangles},yaw,.8);
+    assert.ok(actual.some(Boolean));
+    assert.deepEqual(actual,frame);
+  }
+});

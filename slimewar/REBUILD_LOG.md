@@ -6222,3 +6222,27 @@ for the back callback and WebView JavaScript.
 
 Prepared locally for review. No publication, schedule or stable pointer
 change. Next profile dense edited maps and test upgrading on a phone.
+
+## 0.90.19 — Faster relief construction and rotation, 2026-12-28
+
+Started from 2479fa639be4c7122a50b503340aaa456109f732, matching GitHub
+review 0.90.18. f9e73ab reuses exact axis normals, frame-local lighting
+and projected coordinates. Runtime 42a890797a8dbbb4d750593c69a72d64213ca
+ships 41 files and 619,645 bytes (+1,690). cd103ee adds a reproducible
+benchmark with cross-checkout pixel comparisons.
+
+The initial paired 480px Node 24.22.1 runs used twelve angles per map
+and included frame hashing. Dense synthetic construction fell from 587
+to 130 ms and median paint from 64 to 42 ms. Extreme construction fell
+from 333 to 129 ms and median paint from 88 to 44 ms. Absolute timings
+varied with host load. The committed benchmark excludes digest time.
+All 36 map frames, 92 model and sector frames and 100 GLBs matched 0.90.18.
+
+npm 11.9.0 validation passed 684 tests in 71 files. Eight browser smoke,
+seven 3D browser and eight launcher checks passed. The 199,366-byte
+extracted ZIP launched at localhost:3000. Cache 118 replaced 117 and
+automatic and manual saves recovered offline. Android debug 114 matched
+web assets and the previous signing certificate. Ten tooling and three
+JVM tests passed with two existing back callback and JavaScript lint
+warnings. Next measure sustained rotation, input latency and upgrades
+on a physical phone. Stable delivery and recurrence remain unchanged.

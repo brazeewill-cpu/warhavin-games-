@@ -1,0 +1,18 @@
+{
+  "version": "0.90.19",
+  "versionCode": 114,
+  "cacheGeneration": 118,
+  "runtimeBytes": 619645,
+  "integritySha256": "7564cfb9187b7e78abe61888b04504cd3067c11facc37bab7eba396eaec56efb",
+  "summary": "Speed up full-map rotation and terrain construction on heavily edited battlefields.",
+  "verification": "Compare relief normals, orbit pixels and full GLB exports against 0.90.18. Verify offline recovery and phone controls.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 114 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "campaign-rush-pacing": "Measure human play and other aggressive opening strategies across chapters and seeds. Version 0.90.1 extends the default breach on all 25 late assaults and preserves the sampled defense-first approach."
+  },
+  "resolved": {}
+}

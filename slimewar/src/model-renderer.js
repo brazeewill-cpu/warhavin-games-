@@ -39,23 +39,44 @@ export function createModelSurface(canvas) {
       }
       return result.rgb;
     }
+    // Relief tops and cliffs repeat six directions across thousands of faces.
+    // Only exact axis normals share a shade, and only within this frame.
+    const axes=Array.from({length:6},()=>new Map());
+    function flatColor(normal,color){
+      const x=normal[0],y=normal[1],z=normal[2];
+      let axis;
+      if(x===0 && y===0 && Math.abs(z)===1)axis=z>0?0:1;
+      else if(x===0 && z===0 && Math.abs(y)===1)axis=y>0?2:3;
+      else if(y===0 && z===0 && Math.abs(x)===1)axis=x>0?4:5;
+      else return shade(normal,color);
+      const cache=axes[axis];
+      let rgb=cache.get(color);
+      if(!rgb){rgb=shade(normal,color);cache.set(color,rgb);}
+      return rgb;
+    }
+    // Reuse projected coordinates instead of allocating three arrays per face.
+    const coords=new Float64Array(9);
     function meshPass(triangles,[ox,oy,oz],factor){
-      function project([a,b,c]){
-        const x=a*factor+ox,y=b*factor+oy,z=c*factor+oz;
+      function project(point,i){
+        const x=point[0]*factor+ox,y=point[1]*factor+oy,z=point[2]*factor+oz;
         const back=y*cx-x*sx;
-        return [size/2+scale*(x*cx+y*sx),size/2-scale*(sp*back+cp*(z-center)),sp*(z-center)-cp*back];
+        coords[i]=size/2+scale*(x*cx+y*sx);
+        coords[i+1]=size/2-scale*(sp*back+cp*(z-center));
+        coords[i+2]=sp*(z-center)-cp*back;
       }
       for(const triangle of triangles){
-        const [nx,ny,nz]=triangle.normal,back=ny*cx-nx*sx;
-        const facing=nz*sp-back*cp;
+        const normal=triangle.normal,back=normal[1]*cx-normal[0]*sx;
+        const facing=normal[2]*sp-back*cp;
         if(facing<=0)continue;
-        const [x,y,z]=project(triangle.a),[bx,by,bz]=project(triangle.b),[cx2,cy2,cz]=project(triangle.c);
+        project(triangle.a,0);project(triangle.b,3);project(triangle.c,6);
+        const x=coords[0],y=coords[1],z=coords[2],bx=coords[3],by=coords[4],bz=coords[5];
+        const cx2=coords[6],cy2=coords[7],cz=coords[8];
         const dx=bx-x,dy=by-y,ex=cx2-x,ey=cy2-y,area=dx*ey-dy*ex;
         if(area>=-1e-6)continue;
         const x0=Math.max(0,Math.floor(Math.min(x,bx,cx2))),x1=Math.min(size-1,Math.ceil(Math.max(x,bx,cx2)));
         const y0=Math.max(0,Math.floor(Math.min(y,by,cy2))),y1=Math.min(size-1,Math.ceil(Math.max(y,by,cy2)));
         const {normals,color}=triangle;
-        const a=normals?colorAt(normals[0],color):shade(triangle.normal,color);
+        const a=normals?colorAt(normals[0],color):flatColor(normal,color);
         const b=normals?colorAt(normals[1],color):a;
         const c=normals?colorAt(normals[2],color):a;
         for(let j=y0;j<=y1;j++){
@@ -66,7 +87,8 @@ export function createModelSurface(canvas) {
             if(distance<=depth[index])continue;
             depth[index]=distance;
             const offset=index*4;
-            for(let k=0;k<3;k++) pixels[offset+k]=a[k]+u*(b[k]-a[k])+v*(c[k]-a[k]);
+            if(!normals){pixels[offset]=a[0];pixels[offset+1]=a[1];pixels[offset+2]=a[2];}
+            else for(let k=0;k<3;k++) pixels[offset+k]=a[k]+u*(b[k]-a[k])+v*(c[k]-a[k]);
             pixels[offset+3]=255;
           }
         }
