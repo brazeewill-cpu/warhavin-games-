@@ -1,4 +1,4 @@
-import { battlefieldScene, sectorPalette } from './diorama.js';
+import { battlefieldOverview, battlefieldScene, sectorPalette } from './diorama.js';
 import { MODEL_NAMES, modelFor } from './models.js';
 import { createModelSurface } from './model-renderer.js';
 
@@ -6,7 +6,7 @@ import { createModelSurface } from './model-renderer.js';
 export function mountGallery(content, {node, menuButton, isCurrent},battle=null){
   const names=battle?{home:'Home base',flood:'Flood core'}:MODEL_NAMES;
   if(battle?.state.neutral)names.neutral='Capture flag';
-  if(battle)names.map='Map position';
+  if(battle){names.map='Map position';names.full='Full map';}
   const types=Object.keys(names);
   const gallery=node('div',undefined,{class:'model-gallery'});
   const select=node('select',undefined,{'aria-label':battle?'Battlefield sector':'3D model'});
@@ -15,10 +15,10 @@ export function mountGallery(content, {node, menuButton, isCurrent},battle=null)
   const canvas=node('canvas',undefined,{width:480,height:480,id:'model-turntable',tabindex:0,role:'img','aria-describedby':'orbit-help'});
   const info=node('output',undefined,{'aria-live':'polite'});
   const draw=createModelSurface(canvas);
-  let scene=null,locator=null,position=battle?.map;
+  let scene=null,locator=null,overview=null;
   function visit(x,y){
     if(!isCurrent())return;
-    position={x,y};
+    const position={x,y};
     select.value='map';
     canvas.setAttribute('aria-label','Map position in 3D');
     scene=battlefieldScene(battle.state,position);
@@ -43,7 +43,11 @@ export function mountGallery(content, {node, menuButton, isCurrent},battle=null)
     canvas.setAttribute('aria-label',names[type]+' in 3D');
     if(battle){
       const point=type==='map'?battle.map:type==='home'?battle.state.core:battle.state[type];
-      scene=battlefieldScene(battle.state,point);
+      if(type==='full'){
+        overview??=battlefieldOverview(battle.state);
+        scene=overview;
+        yaw=.14;pitch=1.05;
+      }else scene=battlefieldScene(battle.state,point);
       locator.update(scene);
     }
     info.textContent=scene?.description??String(select.selectedIndex+1).padStart(2,'0')+' / '+types.length+' · '+modelFor(type).triangles.length+' triangles';
@@ -92,7 +96,7 @@ export function mountGallery(content, {node, menuButton, isCurrent},battle=null)
 function mapLocator(state,node,menuButton,visit){
   const {width,height}=state;
   const panel=node('div',undefined,{class:'sector-locator'});
-  const caption=node('p','Tap the map or use its arrow keys to explore. Shift moves seven tiles.',{id:'sector-help'});
+  const caption=node('p','Tap the map or use its arrow keys to explore. Shift moves seven tiles. Select Full map for the overview. Teal marks home, gold the flag and red the Flood core.',{id:'sector-help'});
   const map=node('canvas',undefined,{width:width*3,height:height*3,tabindex:0,
     role:'application','aria-label':'Battlefield locator','aria-describedby':'sector-help'});
   const ctx=map.getContext('2d'), colors=sectorPalette(state);
@@ -113,8 +117,13 @@ function mapLocator(state,node,menuButton,visit){
   const background=ctx.getImageData(0,0,map.width,map.height);
   let col,row;
   function update(scene){
-    ({col,row}=scene);
     ctx.putImageData(background,0,0);
+    if(scene.col===undefined){
+      col=Math.floor(width/2);row=Math.floor(height/2);
+      map.setAttribute('aria-label','Battlefield locator, full map. Arrows inspect from center.');
+      return;
+    }
+    ({col,row}=scene);
     ctx.setLineDash([]);
     ctx.lineWidth=5;ctx.strokeStyle='#11394b';ctx.strokeRect((col-3)*3,(row-3)*3,21,21);
     ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.strokeRect((col-3)*3,(row-3)*3,21,21);

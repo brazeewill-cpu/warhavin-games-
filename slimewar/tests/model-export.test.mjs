@@ -239,3 +239,50 @@ test('map GLBs retain camera-independent geometry and share repeated instances',
     }
   }
 });
+
+test('full relief covers every cell once and merges flat and fully flooded maps', async()=>{
+  const {createLevel}=await import('../src/engine.js');
+  const {battlefieldOverview,sectorPalette}=await import('../src/diorama.js');
+  const s=createLevel(1);
+  for(const t of s.tiles)Object.assign(t,{terrain:'grass',slime:0,elevation:0});
+  const grass=sectorPalette(s).grass[0];
+  const flat=battlefieldOverview(s);
+  const tops=flat.triangles.filter(t=>t.color===grass);
+  assert.equal(tops.length,2);
+  assert.deepEqual(tops[0].a,[-200,-100,0]);
+  assert.deepEqual(tops[0].c,[200,100,0]);
+  for(const t of s.tiles)t.slime=1;
+  for(let i=0;i<s.tiles.length;i++)s.flood.depths[i]=100;
+  const snapshot=JSON.stringify(s);
+  const wet=battlefieldOverview(s);
+  assert.match(wet.description,/20000 Flood tiles/);
+  assert.equal(wet.triangles.filter(t=>t.color==='#b9ef37').length,2);
+  assert.equal(JSON.stringify(s),snapshot);
+});
+
+test('full map exposes both cliff axes toward lower ground and marks edge defenses',async()=>{
+  const {createLevel}=await import('../src/engine.js');
+  const {battlefieldOverview}=await import('../src/diorama.js');
+  const s=createLevel(100);
+  for(const t of s.tiles)Object.assign(t,{terrain:'grass',slime:0,elevation:-1000});
+  s.tiles[201].elevation=1000;
+  s.towers.push({x:199,y:99});
+  const scene=battlefieldOverview(s);
+  const sides=scene.triangles.filter(t=>t.color==='#557050');
+  assert.equal(sides.length,8);
+  for(const {a,b,c,normal:[nx,ny]} of sides){
+    assert.ok(nx*(a[0]+197)+ny*(a[1]-97)>0);
+    assert.deepEqual([...new Set([a[2],b[2],c[2]])].sort((x,y)=>x-y),[-20,20]);
+  }
+  assert.equal(scene.triangles.filter(t=>t.color==='#15394d').length,2);
+});
+
+test('large relief exports preserve vertex references past the reserved 16-bit index',async()=>{
+  const {sectorGlb}=await import('../scripts/export-models.mjs');
+  const triangles=[];
+  for(let x=0;x<21846;x++)triangles.push({a:[x,0,0],b:[x,1,0],c:[x,0,1],normal:[1,0,0],color:'#116633'});
+  const {doc,data}=decode(sectorGlb({triangles,instances:[],description:'Large relief'}));
+  const indices=doc.accessors[2];
+  assert.equal(indices.componentType,5125);
+  assert.equal(data.readUInt32LE(doc.bufferViews[1].byteOffset+4*(indices.count-1)),65537);
+});

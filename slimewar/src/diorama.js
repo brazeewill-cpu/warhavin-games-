@@ -187,3 +187,77 @@ export function battlefieldScene(state, focus){
   return {col,row,base,height:high,radius:10.5,triangles,instances,
     description:`Columns ${col-2}–${col+4} · Rows ${row-2}–${row+4} · ${wet} Flood tiles`};
 }
+
+// Strategic relief uses one surface per tile, without instantiating props.
+// Merge equal runs on all three axes so a flat expanse costs one top quad.
+export function battlefieldOverview(state) {
+  const {width:w,height:h,tiles}=state, palette=sectorPalette(state);
+  const triangles=[], mesh=builder(triangles), unit=TILE_METRES;
+  const heights=new Float32Array(tiles.length), colors=new Array(tiles.length);
+  let low=Infinity,high=-Infinity,wet=0;
+  for(let i=0;i<tiles.length;i++){
+    const t=tiles[i], flooded=t.slime>0;
+    if(flooded)wet++;
+    const lift=flooded ? Math.min(4,1+Math.floor(getFloodDepth(state,t)/100)) :
+      t.terrain==='rock'?1.5:t.terrain==='water'?-.5:0;
+    // Magnify relief at map scale and quantize liquid into readable bands.
+    const z=heights[i]=t.elevation*.02+lift;
+    low=Math.min(low,z);high=Math.max(high,z);
+    colors[i]=flooded ? (t.slow>0?'#88eafa':'#b9ef37') :
+      t.terrain==='grass'?palette.grass[0]:palette[t.terrain];
+  }
+  for(const t of state.towers)colors[t.y*w+t.x]='#15394d';
+  const left=-w*unit/2, north=h*unit/2, floor=low-5;
+  const used=new Uint8Array(tiles.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x;
+    if(used[i])continue;
+    const z=heights[i], color=colors[i];
+    const matching=k=>!used[k] && heights[k]===z && colors[k]===color;
+    let end=x+1, bottom=y+1;
+    while(end<w && matching(y*w+end))end++;
+    rows:while(bottom<h){
+      for(let u=x;u<end;u++)if(!matching(bottom*w+u))break rows;
+      bottom++;
+    }
+    for(let v=y;v<bottom;v++)used.fill(1,v*w+x,v*w+end);
+    const a=left+x*unit,b=left+end*unit,c=north-y*unit,d=north-bottom*unit;
+    mesh.face([[a,d,z],[b,d,z],[b,c,z],[a,c,z]],color);
+  }
+  // Visit each grid boundary once. Winding faces the lower neighbor.
+  for(const horizontal of [true,false]){
+    const lines=horizontal?h:w, length=horizontal?w:h;
+    const stride=horizontal?w:1, step=horizontal?1:w;
+    for(let line=0;line<=lines;line++){
+      for(let start=0;start<length;){
+        const index=line*stride+start*step;
+        const before=line?heights[index-stride]:floor;
+        const after=line<lines?heights[index]:floor;
+        if(before===after){start++;continue;}
+        let end=start+1;
+        for(;end<length;end++){
+          const k=line*stride+end*step;
+          if((line && heights[k-stride]!==before)||(line<lines && heights[k]!==after))break;
+        }
+        const point=(p,z)=>[left+unit*(horizontal?p:line),north-unit*(horizontal?line:p),z];
+        const face=[point(start,after),point(end,after),point(end,before),point(start,before)];
+        mesh.face(horizontal?face:face.reverse(),line===0||line===lines?'#865839':'#557050');
+        start=end;
+      }
+    }
+  }
+  const base=floor-2;
+  mesh.box([0,0,floor-1],[w*unit+1,h*unit+1,2],'#193b4a');
+  // Tall survey pins keep all objectives visible above raised terrain.
+  const cap=high+20;
+  for(const [p,color] of [[state.core,'#009ea3'],[state.neutral,'#ffaa1c'],[state.flood,'#ce2356']]){
+    if(!p||p.hp===0)continue;
+    const x=left+(p.x+.5)*unit,y=north-(p.y+.5)*unit;
+    mesh.post(x,y,heights[p.y*w+p.x],cap-8,1,1.3,'#203b4b',6);
+    mesh.post(x,y,cap-8,cap-3,1.3,5,color,8);
+    mesh.post(x,y,cap-3,cap-2,5,5,'#ffffff',8);
+    mesh.post(x,y,cap-2,cap,5,3,color,8);
+  }
+  return {base,height:cap,radius:Math.hypot(left,north)+6,triangles,instances:[],
+    description:`Full map · ${w} × ${h} · ${wet} Flood tiles · ${state.towers.length} defenses`};
+}

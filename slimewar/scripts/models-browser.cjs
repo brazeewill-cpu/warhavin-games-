@@ -185,6 +185,18 @@ async function physicalCombat(page, origin) {
   assert.equal(renders.size, 4);
   const locator=page.getByRole('application',{name:/Battlefield locator/});
   const location=page.locator('.model-stage output');
+  await sector.selectOption('full');
+  assert.match(await location.textContent(),/Full map · 200 × 100 · .*Flood tiles/);
+  const full=await scene.evaluate(canvas=>canvas.toDataURL());
+  assert.ok(full.length>5000 && !renders.has(full));
+  await scene.press('ArrowRight');
+  await advance();
+  assert.notEqual(await scene.evaluate(canvas=>canvas.toDataURL()),full);
+  await locator.press('ArrowLeft');
+  assert.match(await location.textContent(),/Columns 97–103 · Rows 48–54/);
+  await sector.selectOption('full');
+  assert.equal(await scene.evaluate(canvas=>canvas.toDataURL()),full);
+  console.log('PASS full 3D map rotates and returns from detailed inspection');
   await locator.tap({position:{x:1,y:1}});
   assert.equal(await sector.inputValue(),'map');
   assert.match(await location.textContent(),/Columns 1–7 · Rows 1–7/);

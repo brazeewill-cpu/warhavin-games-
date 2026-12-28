@@ -6,7 +6,15 @@ Open **3D model gallery** from the main menu. Rotate or tilt with a drag,
 arrow keys or the four buttons. Previous and Next wrap around the collection.
 Reset restores the starting angle. Each figure can also be selected by name.
 
-During a mission, open **Menu → 3D battlefield**. Select Home base, Flood
+During a mission, open **Menu → 3D battlefield** and select **Full map**.
+Rotate the whole paused 200 × 100 map. The teal pin marks home, red marks
+the Flood core and gold marks the capture flag when present. Dark tiles
+show defenses. The relief doubles elevation and uses four Flood depth
+bands for visibility. Rocks rise 1.5 metres and water sits half a metre
+below ground in this view. These display offsets never affect simulation.
+The view reuses the paused mesh until leaving the gallery.
+
+Tap the locator to inspect a sector or select Home base, Flood
 core, Capture flag (when present) or Map position. Map position uses the
 cursor, falling back to the camera center. Tap the 200 × 100 locator to jump
 to any region. Focus it and use arrows for one tile or Shift + arrow for
@@ -176,3 +184,14 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/map
 Move any existing `release/slimewar-maps.blend` aside before running.
 The editable objects and terrain are separate. Neither Blender nor the
 sample files are needed to play.
+
+## Maximum-size maps
+
+Run `node scripts/export-maps.mjs --full 100` for the last campaign map
+or `node scripts/export-maps.mjs --full all` for all 100. The exporter
+writes one default-seed starting layout at a time to
+`release/maps/campaign-LEVEL.glb`, replacing matching generated files.
+Allow about 60 MB for the full set. Use a glTF 2.0 viewer or Blender.
+These relief meshes use the same surfaces as Full map. They omit
+individual props, soldiers and projectiles. Use the sector studies
+for close-ups. The playable build generates its own meshes on demand.

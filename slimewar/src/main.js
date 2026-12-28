@@ -2307,7 +2307,7 @@ async function renderMenu(page,detail=null){
       node('p','Classic combat keeps instant hits and uniform contact damage. Both modes use the same Flood flow and campaign goals.',{class:'muted'}));
   }
   if(page==='diorama'&&hasRun){
-    heading('3D battlefield','Explore a paused 7 × 7 sector. Map position follows your cursor or the center of the map view.');
+    heading('3D battlefield','Select Full map to see the battlefield, or inspect a paused 7 × 7 sector.');
     const map=view.hover??{x:view.camera.x-.5,y:view.camera.y-.5};
     mountGallery(content,{node,menuButton,isCurrent},{state,map});
   }

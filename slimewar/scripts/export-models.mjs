@@ -54,8 +54,9 @@ function meshData(triangles,name) {
   }
   const count = vertices.length;
   // glTF reserves index 65535 for primitive restart.
-  if (!count || count > 65535) throw new Error('Mesh exceeds unsigned short index limits');
-  const vertexBytes = count * stride, indexBytes = triangles.length * 6;
+  if (!count) throw new Error('Empty mesh');
+  const indexWidth=count>65535 ? 4 : 2;
+  const vertexBytes = count * stride, indexBytes = triangles.length * 3 * indexWidth;
   const data = Buffer.alloc(vertexBytes + indexBytes);
   let offset = 0;
   for (const vertex of vertices) for (const value of vertex) offset = data.writeFloatLE(value, offset);
@@ -67,9 +68,9 @@ function meshData(triangles,name) {
   for (const [color, indices] of groups) {
     primitives.push({ attributes: { POSITION: 0, NORMAL: 1 }, indices: accessors.length, material: materials.length });
     materials.push(material(color));
-    accessors.push({ bufferView: 1, byteOffset: offset - vertexBytes, componentType: 5123,
+    accessors.push({ bufferView: 1, byteOffset: offset - vertexBytes, componentType: indexWidth===4 ? 5125 : 5123,
       count: indices.length, type: 'SCALAR' });
-    for (const id of indices) offset = data.writeUInt16LE(id, offset);
+    for (const id of indices) offset = data.writeUIntLE(id, offset, indexWidth);
   }
   const json = {
     asset: { version: '2.0', generator: 'Slimewar' },
@@ -84,7 +85,7 @@ function meshData(triangles,name) {
 }
 
 // Preserve the cutaway as an editable mesh and share one mesh per
-// instance type. Each block retains its own 16-bit local index space.
+// instance type. Each block retains its own local index space.
 export function sectorGlb(scene) {
   const {json,data}=meshData(scene.triangles,scene.description);
   const chunks=[data], meshes=new Map();

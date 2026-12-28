@@ -7,7 +7,8 @@ file is `Game code`. This rebuild serves the game from `index.html`.
 ## 3D models and physical combat
 
 Open **3D model gallery** to rotate the 19 figures. During play, **Menu →
-3D battlefield** shows a paused, rotatable sector of the current map.
+3D battlefield → Full map** shows all 20,000 tiles as a rotatable relief
+map. Tap the locator below it to inspect a detailed 7 × 7 sector.
 The live map uses the same models as miniatures and keeps its tile controls.
 
 Choose **Battle physics** before defending to turn on projectile flight,

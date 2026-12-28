@@ -2,7 +2,7 @@
 import { mkdir, writeFile, lstat, mkdtemp, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { createLevel, placeTower, applyTerrainEdit, quoteTerrainEdit, startWave, tick } from '../src/engine.js';
-import { battlefieldScene } from '../src/diorama.js';
+import { battlefieldOverview, battlefieldScene } from '../src/diorama.js';
 import { sectorGlb } from './export-models.mjs';
 
 export function sampleSectors() {
@@ -33,6 +33,19 @@ export function sampleSectors() {
   };
 }
 
+// Keep just one full battlefield in memory when exporting the campaign.
+function* selectedMaps([flag,value,...extra]) {
+  if(flag===undefined){
+    yield* Object.entries(sampleSectors());
+    return;
+  }
+  if(flag!=='--full' || !/^(?:[1-9][0-9]?|100|all)$/.test(value) || extra.length)
+    throw Error('Usage: node scripts/export-maps.mjs [--full LEVEL] (1–100 or all)');
+  const first=value==='all'?1:Number(value), last=value==='all'?100:first;
+  for(let level=first;level<=last;level++)
+    yield ['campaign-'+level,battlefieldOverview(createLevel(level))];
+}
+
 if(import.meta.main) {
   const release=path.resolve(import.meta.dirname,'../release');
   const maps=path.join(release,'maps');
@@ -42,7 +55,7 @@ if(import.meta.main) {
   }
   const stage=await mkdtemp(path.join(maps,'.map-export-'));
   try {
-    for(const [name,scene] of Object.entries(sampleSectors())) {
+    for(const [name,scene] of selectedMaps(process.argv.slice(2))) {
       const data=sectorGlb(scene);
       const file=name+'.glb';
       await writeFile(path.join(stage,file),data,{flag:'wx'});

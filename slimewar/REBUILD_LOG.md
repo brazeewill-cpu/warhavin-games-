@@ -6199,3 +6199,26 @@ and three JVM checks passed. Back callback and WebView JavaScript lint
 warnings remain. Next test rapid sector navigation and sustained rendering
 on a physical phone. Device installation and upgrade remain unverified.
 This is a development candidate. Stable delivery and schedule are unchanged.
+
+## 0.90.18 — Full-map review candidate, 2026-12-28
+
+Started from a4566adef2c2d878d2be2c5339755b8be46919a8, matching the
+0.90.17 GitHub review subtree. 29afc9f adds the paused strategic relief
+and full campaign GLB export. 784ee2f2f2abb848b1d6f8d166a87a61177bc426
+builds 41 web files, 617,955 bytes (+3,934). The map limit stays at
+200 × 100. The overview uses simplified terrain, pins and defense tiles.
+Detailed sectors, live play, simulation and save formats remain intact.
+
+Node 24.22.1 and npm 11.9.0 passed 683 tests in 71 files. All eight smoke
+and seven model scenarios reported PASS in Chromium. Eight launcher tests
+passed. The extracted 198,738-byte ZIP opened at localhost:3000. The cache
+116 to 117 upgrade restored automatic and manual saves offline. A clean
+archive reproduced the ZIP and level 100 GLB byte for byte. All 2,000,000
+campaign tile locations had exactly one top surface. All 100 GLBs exported
+(6,260 to 16,924 triangles). Their separate ZIP passed integrity checks.
+Android debug 113 matched web assets and the prior signing certificate.
+Ten tooling and three JVM tests passed with two existing lint warnings
+for the back callback and WebView JavaScript.
+
+Prepared locally for review. No publication, schedule or stable pointer
+change. Next profile dense edited maps and test upgrading on a phone.

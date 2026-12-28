@@ -1,0 +1,18 @@
+{
+  "version": "0.90.18",
+  "versionCode": 113,
+  "cacheGeneration": 117,
+  "runtimeBytes": 617955,
+  "integritySha256": "024fc9175047ce377f99a8de0cabdc003cdb672bdde418d4a000a5e8ea42c8e6",
+  "summary": "Inspect the entire 200 × 100 battlefield in 3D and export campaign relief maps.",
+  "verification": "Check full terrain coverage, dense Flood, orbit and sector transitions, large GLB indices and offline recovery.",
+  "open": {
+    "android-upgrade": "Verify each upgrade from code 81 through 113 on an authorized Android device, including offline launch, process death and all ten slots.",
+    "accessible-controls": "Verify the tutorial, map, controls and save dialogs with TalkBack and Switch Access on Android.",
+    "sustained-play": "Measure long battles, input latency and battery use on a physical phone with dense Flood coverage. The level 83 visibility issue passed mobile Chromium checks. Controlled frame timestamps do not measure device speed.",
+    "desktop-launch": "Verify the extracted launcher natively on Windows and macOS.",
+    "android-toolchain": "Recheck SDK XML format and Gradle deprecation warnings at the next compatible plugin update.",
+    "campaign-rush-pacing": "Measure human play and other aggressive opening strategies across chapters and seeds. Version 0.90.1 extends the default breach on all 25 late assaults and preserves the sampled defense-first approach."
+  },
+  "resolved": {}
+}
