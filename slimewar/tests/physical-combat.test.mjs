@@ -148,13 +148,13 @@ test('malformed physics and impossible shots cannot resume or be exported', () =
   tick(state, .1);
   const [shot] = state.physics.shots;
   for (const physics of [null, { version: 2, shots: [] }, { version: 1, shots: null },
-    ...[{ level: 4 }, { age: -1 }, { age: 5 }, { end: 11 }, { start: NaN }, { type: 'arc' },
+    ...[{ level: 12 }, { age: -1 }, { age: 5 }, { end: 11 }, { start: NaN }, { type: 'arc' },
       { fromY: 1.5 }, { x: state.width }, { x: 2 }].map(change => ({ version: 1, shots: [{ ...shot, ...change }] })),
   ]) {
     assert.equal(restoreState({ ...state, physics }), null);
   }
   assert.equal(restoreState({ ...state, phase: 'build' }), null);
-  state.physics.shots[0].level = 4;
+  state.physics.shots[0].level = 12;
   assert.equal(restoreState(decodeState(encodeState(state))), null);
   assert.throws(() => encodePortableSave(state), TypeError);
 });

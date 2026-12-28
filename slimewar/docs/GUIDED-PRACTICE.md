@@ -101,7 +101,7 @@ regular controls to place defenses, spend resources or confirm edits.
 | Lesson | How to complete it |
 | --- | --- |
 | Set a Barracks rally point | Build a Grove barracks for 160 points. Use **Show defense controls** to open the coordinate fields. Review the route to reachable grass within four tiles, then press **Set rally point**. **Clear rally point** returns the squad to patrol and clears the lesson check. |
-| Upgrade a Barracks | Review the price and projected base attack interval, then choose **Upgrade**. The first upgrade costs 168 points and shortens the interval from 1.20 to 1.00 seconds. The lesson recognizes a living Barracks at level 2 or 3. |
+| Upgrade a Barracks | Review the price and projected base attack interval, then choose **Upgrade**. The first upgrade costs 168 points and shortens the interval from 1.20 to 1.00 seconds. The lesson recognizes a living Barracks at levels 2 through 11. |
 
 With no rally in place, focus can suggest adjacent grass using the soldier
 movement rule. It fills the draft when the fields still show the Barracks

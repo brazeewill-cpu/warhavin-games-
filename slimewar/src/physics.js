@@ -101,14 +101,14 @@ export function groundSpeed(state,soldier){
   return 1.85*90/resistance;
 }
 
-export function validPhysics(state,definitions){
+export function validPhysics(state,definitions,maxTowerLevel=3){
   const record=state.physics;
   if(record===undefined)return true;
   if(record?.version!==1||!Array.isArray(record.shots)||record.shots.length>state.width*state.height
     ||(state.phase!=='wave'&&record.shots.length))return false;
   const cell=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<state.width&&y>=0&&y<state.height;
   for(const s of record.shots){
-    if(!s||typeof s.type!=='string'||!ballistic(s.type)||!Number.isInteger(s.level)||s.level<1||s.level>3
+    if(!s||typeof s.type!=='string'||!ballistic(s.type)||!Number.isInteger(s.level)||s.level<1||s.level>maxTowerLevel
       ||!cell(s.fromX,s.fromY)||!cell(s.x,s.y)||!Number.isFinite(s.start)||!Number.isFinite(s.end)
       ||Math.abs(s.start)>10||Math.abs(s.end)>10||!Number.isFinite(s.age)||s.age<0||s.age>=flightTime(s)
       ||Math.hypot(s.x-s.fromX,s.y-s.fromY)>definitions[s.type].range+(s.level-1)*.4+1e-8)return false;

@@ -6271,3 +6271,31 @@ Ten tooling and three JVM tests passed. Two existing lint warnings cover
 the back callback and WebView JavaScript. ADB listed no connected device.
 Next test rapid navigation on a phone and verify upgrades from 114.
 Stable release and recurring schedule unchanged.
+
+## 0.90.21 — Ten upgrades per defense, 2026-12-28
+
+Started at 7efd19711449ac023a17ed75ad7416e61fcb76f3, matching GitHub
+review 0.90.20. 47da666 extends all ten buildable towers and deployed
+wards from level 1 through 11. Existing prices, the first two combat
+upgrades, 100-HP soldiers and charge limits remain intact. Each new
+purchase adds 35 maximum HP and fully repairs the structure. Utility
+defenses gain four percentage points of contact protection per purchase.
+Barracks intervals taper to 0.40 seconds. ff2a04a adds stat previews,
+progress and mobile checks. Saves above level 3 need this build or newer.
+Runtime 349f750b5fc718b1060232c88b407a551190cc98 ships 41 web files at
+623,310 bytes (+2,871).
+
+Node 24.22.1 and npm 11.9.0 passed 690 tests across 72 files. Tests
+cover 110 purchases, compact and portable saves, refunds, armor, support
+reach, chain limits, soldier timing and level 11 projectile recovery.
+Eight smoke scenarios and four targeted upgrade scenarios passed in
+Chromium. One hundred rapid barrier clicks stopped at exactly ten charges
+for upgrades. Eight launcher checks passed. The extracted 200,488-byte
+ZIP opened on localhost:3000. The offline upgrade from cache 119 to 120
+restored automatic and manual saves. Android debug 116 matched web assets
+and signing identity. Ten tooling and three JVM tests passed. Two existing
+lint warnings cover the back callback and WebView JavaScript.
+
+Next check late campaign balance with maximum towers and verify Android
+upgrades from 115 on a phone. Physical device acceptance remains open.
+Stable release and recurring schedule unchanged.

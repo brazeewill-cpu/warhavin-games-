@@ -1,4 +1,4 @@
-const CACHE='slimewar-rebuild-119';
+const CACHE='slimewar-rebuild-120';
 const scope=new URL(self.registration.scope);
 const manifestUrl=new URL('integrity.json',scope).href;
 const scopedCachePrefix=scope.pathname==='/'?'':`slimewar-scope:${encodeURIComponent(scope.pathname)}:`;

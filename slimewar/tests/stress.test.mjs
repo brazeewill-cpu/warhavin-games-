@@ -53,10 +53,10 @@ test('rapid foundry and upgrade commands cannot overspend, exceed caps or consum
   const point = slot(1);
   for (let i = 0; i < 1000; i++) deployBarrierCharge(state, foundry.id, point.x, point.y);
   assert.equal(foundry.charges, 99); assert.equal(state.towers.length, 2); assert.equal(state.coins, 0);
-  state.coins = 1000;
+  state.coins = 10000;
   const bolt = placeTower(state, 'bolt', 24, 22).tower;
   for (let i = 0; i < 1000; i++) upgradeTower(state, bolt.id);
-  assert.equal(bolt.level, 3); assert.equal(state.coins, 1000 - 70 - 73 - 98);
+  assert.equal(bolt.level, 11); assert.equal(state.coins, 10000 - bolt.spent);
   invariants(state);
 });
 

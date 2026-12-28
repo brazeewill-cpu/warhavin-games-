@@ -50,7 +50,8 @@ test('upgraded Storm coil reaches five targets without revisiting and stops a di
   begin(state);tick(state,.1);
   for(const[index,x]of[21,23,25,27,29].entries())close(cell(state,x,20).slime,10000-58.8*.65**index);
   assert.equal(cell(state,32,20).slime,10000);assert.equal(state.events.filter(e=>e.towerType==='arc'&&e.type==='shot').length,5);
-  assert.equal(upgradeTower(state,tower.id).ok,false);
+  assert.equal(upgradeTower(state,tower.id).ok,true);
+  assert.equal(tower.level,4);
 });
 
 test('a winning Storm chain stops at the source without later hits or contact',()=>{
@@ -277,7 +278,7 @@ test('target preview reads only the selected tower neighborhood and skips inelig
   tower.hp = 0;
   assert.equal(previewTowerTarget(state, tower.id), null);
   tower.hp = tower.maxHp;
-  tower.level = 4;
+  tower.level = 12;
   assert.equal(previewTowerTarget(state, tower.id), null);
   tower.level = 3;
   state.phase = 'lost';

@@ -220,12 +220,13 @@ test('a barracks quote matches the live attack interval and upgrades preserve al
   assert.deepEqual(state, destroyed);
 });
 
-test('powered barriers retain 500 health and consume ten resources per active second', () => {
+test('powered barriers start at 500 health and consume ten resources per active second', () => {
   const state = quiet(rich(2)); placeTower(state, 'barrier', 5, 5);
   const tower = state.towers[0]; assert.equal(tower.hp, 500); assert.equal(tower.maxHp, 500);
   const before = state.coins; startWave(state); tick(state, 1);
   assert.ok(Math.abs(state.coins - before - 90) < 1e-6);
-  assert.equal(upgradeTower(state, tower.id).ok, false);
+  assert.equal(upgradeTower(state, tower.id).ok, true);
+  assert.equal(tower.hp,535);
 });
 
 test('foundry charges cost fifty each, cap at one hundred, and deploy fixed-health prepaid wards', () => {

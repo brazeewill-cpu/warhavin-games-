@@ -245,22 +245,31 @@ for supply flags, numeric limits and the existing credit rules.
 | Root barrier | 100 | 500 HP; blocks a tile while supplied at 10 points/sec |
 | Barrier foundry | 180 | Stores 100 charges, each costing 50 points |
 | Terrain works | 180 | Reviewed multi-tile elevation edits |
-| Storm coil | 220 | Chains through 3 / 4 / 5 Flood cells; each jump retains 65% damage |
+| Storm coil | 220 | Chains through 3 to 13 Flood cells. Each jump retains 65% damage |
 | Mender station | 200 | Repairs living nearby defenders; costs 0.4 points per HP restored |
 | Signal spire | 170 | Costs 12 points/sec; strongest nearby attack-rate boost applies |
 
-Soldiers first deploy 5 seconds apart, then individually respawn 100 seconds
-after defeat. Barracks upgrades improve attack intervals from 1.2 to 1.0 to 0.8
-seconds without changing soldier HP. Foundry charges deploy 500-HP wards with
-no ongoing upkeep.
+Select a tower or a deployed ward and choose **Upgrade**. Each starts at
+level 1 with ten upgrades available. The panel shows the price, progress
+and the effect of the next purchase. Every purchase adds 35 maximum HP
+and fully repairs the structure. The cap is level 11.
+
+- Cannons, Frost beacons, mortars and Storm coils gain damage, range and firing speed.
+- Barracks deploy five soldiers at five-second intervals. The base attack interval
+  goes from 1.20 to 1.00 to 0.80 seconds, then drops by 0.05 per upgrade to
+  0.40 seconds. Soldiers keep 100 HP and individual 100-second respawn timers.
+- Barriers, wards, foundries and terrain works gain four percentage points of
+  Flood damage reduction per upgrade, up to 40%. Wards still start at 500 HP
+  and require no upkeep. Armor does not change crafting or terrain prices.
+- Menders gain range, pulse speed, nine HP per repair and one additional target.
+  Each Signal spire upgrade increases its range and adds 0.10 to its multiplier.
 
 Select a cannon, Frost beacon, mortar or Storm coil to prioritize home pressure,
 strongest Flood, weakest Flood or the central source. Source priority falls back
 to home protection outside range. Barracks rally orders hold reachable grass
 within four tiles, respect cliffs and do not teleport soldiers. Clear the order
 to resume normal pursuit. Menders cannot repair the home, themselves or defeated
-units. Signal multipliers are 1.15 / 1.25 / 1.35 across three levels and do not
-stack. The Field guide and expanded Tutorial explain all ten defenses.
+units. Signal multipliers range from 1.15 to 2.15 and do not stack. The Field guide and expanded Tutorial explain all ten defenses.
 
 During a capture mission, open **Mission briefing → Capture zone**. The map
 shows the flag and the eight surrounding tiles, including diagonals. **Ready**

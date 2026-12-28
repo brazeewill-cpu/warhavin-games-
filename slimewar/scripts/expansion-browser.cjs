@@ -14,7 +14,8 @@ const { waitForAsync } = require('./await-browser.cjs');
 const registerFoundryScenario = require('./foundry-browser.cjs');
 const registerCacheRecovery = require('./cache-recovery-browser.cjs');
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'release', 'expansion-browser');
+const upgradesOnly = process.argv.includes('--tower-upgrades');
+const output = path.join(root, 'release', upgradesOnly ? 'upgrade-browser' : 'expansion-browser');
 const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.json':'application/json', '.webmanifest':'application/manifest+json' };
 const waveFramePattern = [10,20,30,40];
 
@@ -76,6 +77,7 @@ async function run() {
     });
     const noOverflow = async page => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no horizontal page overflow');
     async function scenario(name, action, options={}) {
+      if(upgradesOnly && !name.includes('upgrade'))return;
       const context = await browser.newContext({ viewport:options.viewport || {width:1440,height:900}, hasTouch:!!options.touch, serviceWorkers:options.offline ? 'allow' : 'block' });
       const errors = [];
       let page;
@@ -1789,25 +1791,75 @@ async function run() {
       assert.deepEqual(upgraded.soldiers,opening.soldiers);
 
       await upgrade.tap();
-      assert.equal(await upgrade.isDisabled(),true,'the maximum tier disables immediately');
-      const maximumQuote=await quote.textContent();
-      assert.match(maximumQuote,/max|no further upgrades/i);
+      assert.equal(await upgrade.isDisabled(),true,'the next tier needs additional funds');
+      const thirdQuote=await quote.textContent();
+      assert.match(thirdQuote,/Level 3 → 4/);
+      assert.match(thirdQuote,/280 more resources needed/);
       await frame(page);await idle(page);
-      const maximum=await saved(page);
-      assert.equal(maximum.towers[0].id,opening.towers[0].id);
-      assert.equal(maximum.towers[0].level,3);assert.equal(maximum.towers[0].maxHp,220);
-      assert.equal(maximum.towers[0].spent,552);assert.equal(maximum.coins,0);
-      assert.deepEqual(maximum.soldiers,opening.soldiers);
+      const third=await saved(page);
+      assert.equal(third.towers[0].id,opening.towers[0].id);
+      assert.equal(third.towers[0].level,3);assert.equal(third.towers[0].maxHp,220);
+      assert.equal(third.towers[0].spent,552);assert.equal(third.coins,0);
+      assert.deepEqual(third.soldiers,opening.soldiers);
 
       await page.reload({waitUntil:'networkidle'});await frame(page);await idle(page);
       await assertOrdinaryPause(page);
       assert.deepEqual(checkpointContents(await saved(page)),{
-        ...checkpointContents(maximum),session:{speed:1,paused:true},
+        ...checkpointContents(third),session:{speed:1,paused:true},
       });
       return{
-        firstQuote,nextQuote,maximumQuote,upgradeCosts:[168,224],towerLevel:3,towerMaxHp:220,savedCoins:0,
-        soldierCount:maximum.soldiers.length,soldierMaxHp:100,soldierStateUnchanged:true,automaticRestoreExact:true,
+        firstQuote,nextQuote,thirdQuote,upgradeCosts:[168,224],towerLevel:3,towerMaxHp:220,savedCoins:0,
+        soldierCount:third.soldiers.length,soldierMaxHp:100,soldierStateUnchanged:true,automaticRestoreExact:true,
       };
+    },{viewport:{width:390,height:844},touch:true,controlledClock:true});
+
+    await scenario('barrier upgrades preview armor and stop charging at the cap',async page=>{
+      const point={x:5,y:3};
+      await seedBriefing(page,{level:1,seed:4,coins:5000,largeText:true});
+      await page.locator('#resume-button').tap();await frame(page);
+      await page.locator('.tower-card[data-type="barrier"]').tap();
+      await jump(page,point.x,point.y);await tapBattlefieldTile(page,point);
+      await tapBattlefieldTile(page,point);
+      const upgrade=page.locator('#upgrade-button'),quote=page.locator('#upgrade-quote');
+      assert.match(await quote.textContent(),/Flood damage reduction 0 → 4%/);
+      await upgrade.evaluate(button=>{for(let i=0;i<100;i++)button.click();});
+      await frame(page);await idle(page);
+      assert.ok(await upgrade.isDisabled());
+      assert.match(await quote.textContent(),/Maximum level.*40%/);
+      const final=await saved(page);
+      assert.equal(final.towers[0].level,11);
+      assert.equal(final.towers[0].maxHp,850);
+      assert.equal(final.coins,2275);
+      return {upgrades:10,remaining:final.coins};
+    },{viewport:{width:390,height:844},touch:true,controlledClock:true});
+
+    await scenario('ten Barracks upgrades reach level 11 and persist across reload',async page=>{
+      const point={x:5,y:3};
+      await seedBriefing(page,{level:1,seed:4,coins:5000,largeText:true});
+      await page.locator('#resume-button').tap();await frame(page);
+      await page.locator('.tower-card[data-type="barracks"]').tap();
+      await jump(page,point.x,point.y);await tapBattlefieldTile(page,point);
+      await tapBattlefieldTile(page,point);
+      const upgrade=page.locator('#upgrade-button'),quote=page.locator('#upgrade-quote');
+      for(let i=0;i<10;i++){
+        assert.match(await page.locator('#tower-details').textContent(),new RegExp('Upgrades '+i+'/10'));
+        assert.ok(await upgrade.isEnabled());
+        if(i===9)assert.match(await quote.textContent(),/0\.45s → 0\.40s/);
+        await upgrade.tap();
+      }
+      assert.ok(await upgrade.isDisabled());
+      assert.match(await quote.textContent(),/Maximum level/);
+      assert.match(await page.locator('#tower-details').textContent(),/Level 11 .*Upgrades 10\/10/);
+      await upgrade.evaluate(button=>button.click());
+      await frame(page);await idle(page);await noOverflow(page);
+      const final=await saved(page);
+      assert.equal(final.coins,640);
+      assert.equal(final.towers[0].level,11);
+      assert.equal(final.towers[0].maxHp,500);
+      assert.deepEqual(final.soldiers.map(s=>s.maxHp),[100,100,100,100,100]);
+      await page.reload({waitUntil:'networkidle'});await frame(page);await idle(page);
+      assert.deepEqual((await saved(page)).towers,final.towers);
+      return {upgrades:10,remaining:final.coins};
     },{viewport:{width:390,height:844},touch:true,controlledClock:true});
 
     await registerFoundryScenario({
@@ -3162,6 +3214,7 @@ async function run() {
     },{offline:true,viewport:{width:390,height:844}});
 
     await registerCacheRecovery({root,scenario,serverFixtures,frame,idle,saved,checkpointContents,advanceScoutingFrames});
+    if(upgradesOnly)assert.ok(results.length>=4);
     await fs.writeFile(path.join(output,'results.json'),JSON.stringify({browser:await browser.version(),results},null,2)+'\n');
   } finally { await browser?.close();await new Promise(resolve=>server.close(resolve)); }
 }

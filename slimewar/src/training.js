@@ -42,7 +42,7 @@ export function createTrainingReport(state, pulseTarget = null) {
     } else if (tower.type === 'barracks') {
       barracks ??= tower;
       if (hasStoredRally(state, tower)) ralliedBarracks ??= tower;
-      if (tower.level === 2 || tower.level === 3) upgradedBarracks ??= tower;
+      if (tower.level >= 2) upgradedBarracks ??= tower;
     } else if (supportsTargetPriority(tower.type)) {
       attackTower ??= tower;
       if (tower.targetPriority !== 'home' && TARGET_PRIORITIES.includes(tower.targetPriority)) orderedAttackTower ??= tower;

@@ -24,6 +24,7 @@ export const TOWER_TYPES = Object.freeze({
 });
 for (const definition of Object.values(TOWER_TYPES)) Object.freeze(definition);
 export const TARGET_PRIORITIES = Object.freeze(['home', 'strongest', 'weakest', 'source']);
+export const MAX_TOWER_LEVEL = 11; // Placement plus ten paid upgrades.
 export const NEW_RESOURCE_NODE_OUTPUT = 10;
 const TARGETABLE = new Set(['bolt', 'frost', 'mortar', 'arc']);
 export const supportsTargetPriority = type => TARGETABLE.has(type);
@@ -297,7 +298,8 @@ export function getResourceIncome(state) { return state.resourceNodes.reduce((su
 function roundPulseCooldown(seconds) { return seconds <= EPSILON ? 0 : seconds; }
 export function getPulseCooldown(state) { return roundPulseCooldown(state.purgeCooldown); }
 export function getUpgradeCost(tower) {
-  return tower && ['bolt', 'frost', 'mortar', 'barracks', 'arc', 'medic', 'relay'].includes(tower.type) && tower.level < 3
+  return typeof tower?.type === 'string' && Object.hasOwn(TOWER_TYPES, tower.type)
+    && Number.isInteger(tower.level) && tower.level >= 1 && tower.level < MAX_TOWER_LEVEL
     ? Math.round(TOWER_TYPES[tower.type].cost * (.7 + tower.level * .35)) : null;
 }
 function towerAttackInterval(definition, level) {
@@ -307,7 +309,26 @@ function towerAttackRange(definition, level) {
   return definition.range + (level - 1) * .4;
 }
 function soldierAttackInterval(level) {
-  return TOWER_TYPES.barracks.interval - (level - 1) * .2;
+  // Retain the original timings and taper to 0.40s at the tenth upgrade.
+  return level <= 3 ? TOWER_TYPES.barracks.interval - (level - 1) * .2 : (19 - level) / 20;
+}
+const repairAmount = level => 18 * (1 + (level - 1) * .5);
+const signalRate = level => 1.15 + (level - 1) * .1;
+function armorPercent(tower) {
+  return isWall(tower) || tower.type === 'foundry' || tower.type === 'terraform'
+    ? 4 * (tower.level - 1) : 0;
+}
+// The inspector uses the same base values as combat, before local boosts.
+export function towerStats(tower) {
+  const { type, level } = tower, definition = TOWER_TYPES[type];
+  if (type === 'barracks') return { interval: soldierAttackInterval(level) };
+  if (type === 'medic') return { range: towerAttackRange(definition, level),
+    repair: repairAmount(level), targets: level + 2, interval: towerAttackInterval(definition, level) };
+  if (type === 'relay') return { range: towerAttackRange(definition, level), rate: signalRate(level) };
+  if (TARGETABLE.has(type)) return { range: towerAttackRange(definition, level),
+    damage: primaryAttackDamage(definition, level), interval: towerAttackInterval(definition, level),
+    targets: type === 'arc' ? level + 2 : 1 };
+  return { armor: armorPercent(tower) };
 }
 function locationError(state, x, y) {
   if (!coordinate(state, x, y)) return 'Choose a tile inside the map.';
@@ -676,7 +697,7 @@ export function previewTowerTarget(state, id) {
   if (!active(state)) return null;
   const tower = state.towers?.find(item => item.id === id);
   if (!(tower?.hp > 0) || !supportsTargetPriority(tower.type) || !coordinate(state, tower.x, tower.y)
-      || !Number.isInteger(tower.level) || tower.level < 1 || tower.level > 3) return null;
+      || !Number.isInteger(tower.level) || tower.level < 1 || tower.level > MAX_TOWER_LEVEL) return null;
   const priority = tower.targetPriority || 'home';
   const definition = TOWER_TYPES[tower.type];
   const range = towerAttackRange(definition, tower.level);
@@ -705,7 +726,7 @@ function indexSupport(buckets, point, entry) {
   if (bucket) bucket.push(entry);
   else buckets.set(key, [entry]);
 }
-function* nearbySupport(index, point, radius = TOWER_TYPES.relay.range + .8) {
+function* nearbySupport(index, point, radius = towerAttackRange(TOWER_TYPES.relay, MAX_TOWER_LEVEL)) {
   if (!index) return;
   const minX = Math.max(0, Math.floor((point.x - radius) / SUPPORT_BUCKET));
   const maxX = Math.min(SUPPORT_COLUMNS - 1, Math.floor((point.x + radius) / SUPPORT_BUCKET));
@@ -717,7 +738,7 @@ function* nearbySupport(index, point, radius = TOWER_TYPES.relay.range + .8) {
 }
 function rateAt(target, relays) {
   let rate = 1;
-  if (relays) for (const relay of nearbySupport(relays, target)) if (distance(target, relay) <= TOWER_TYPES.relay.range + (relay.level - 1) * .4) rate = Math.max(rate, 1.15 + (relay.level - 1) * .1);
+  if (relays) for (const relay of nearbySupport(relays, target)) if (distance(target, relay) <= towerAttackRange(TOWER_TYPES.relay, relay.level)) rate = Math.max(rate, signalRate(relay.level));
   return rate;
 }
 function prepareSupport(state, dt) {
@@ -742,8 +763,8 @@ function prepareSupport(state, dt) {
 }
 function repair(state, tower, dt, patients) {
   tower.cooldown = Math.max(0, tower.cooldown - dt); if (tower.cooldown > EPSILON) return;
-  tower.cooldown = TOWER_TYPES.medic.interval / (1 + (tower.level - 1) * .12);
-  const range = TOWER_TYPES.medic.range + (tower.level - 1) * .4;
+  tower.cooldown = towerAttackInterval(TOWER_TYPES.medic, tower.level);
+  const range = towerAttackRange(TOWER_TYPES.medic, tower.level);
   const candidates = [];
   for (const candidate of nearbySupport(patients, tower, range)) {
     const { target, kind } = candidate;
@@ -751,7 +772,7 @@ function repair(state, tower, dt, patients) {
   }
   candidates.sort((a, b) => a.target.hp / a.target.maxHp - b.target.hp / b.target.maxHp
     || distance(a.target, tower) - distance(b.target, tower) || a.kind - b.kind || a.target.id - b.target.id);
-  const amount = 18 * (1 + (tower.level - 1) * .5);
+  const amount = repairAmount(tower.level);
   let healed = 0;
   for (const { target } of candidates) {
     if (healed >= tower.level + 2) break;
@@ -1114,7 +1135,7 @@ function step(state, dt) {
       if (exposed) {
         // Calibrate one metre of liquid against a single face to ordinary wear.
         const wear = wall && state.physics ? Math.min(3, .5 + wallLoad(state, tower) / 19613.3) : 1;
-        tower.hp = Math.max(0, tower.hp - (wall ? 8 : 13) * wear * state.damageScale * dt);
+        tower.hp = Math.max(0, tower.hp - (wall ? 8 : 13) * wear * state.damageScale * dt * (1 - armorPercent(tower) / 100));
       }
     }
     if (tower.hp <= 0) (dead ??= new Set()).add(tower.id);
@@ -1241,7 +1262,7 @@ export function validateState(state) {
     occupied.add(index);
     return finite(tower, ['id', 'level', 'hp', 'maxHp', 'cooldown', 'spent'])
       && Number.isSafeInteger(tower.id) && tower.id > 0 && Number.isInteger(tower.level)
-      && tower.level >= 1 && tower.level <= 3 && tower.maxHp > 0
+      && tower.level >= 1 && tower.level <= MAX_TOWER_LEVEL && tower.maxHp > 0
       && (tower.type !== 'foundry' || Number.isInteger(tower.charges) && tower.charges >= 0 && tower.charges <= 100)
       && (tower.type !== 'terraform' || Number.isSafeInteger(tower.terrainRevision) && tower.terrainRevision >= 0)
       && (tower.targetPriority === undefined || TARGETABLE.has(tower.type) && TARGET_PRIORITIES.includes(tower.targetPriority))
@@ -1256,7 +1277,7 @@ export function validateState(state) {
   return !!state && state.schema === 1 && state.width === WIDTH && state.height === HEIGHT
     && Number.isInteger(state.level) && state.level >= 1 && state.level <= 100
     && ['campaign', 'tutorial', 'replay', 'expedition'].includes(state.mode) && ['build', 'wave', 'won', 'lost'].includes(state.phase)
-    && validPhysics(state, TOWER_TYPES) && missionValid && validExpeditionState(state) && safeTimerSchedule(state) && validDefeatCounters(state) && safeGenerationSchedule(state)
+    && validPhysics(state, TOWER_TYPES, MAX_TOWER_LEVEL) && missionValid && validExpeditionState(state) && safeTimerSchedule(state) && validDefeatCounters(state) && safeGenerationSchedule(state)
     && validStateTiles(state.tiles)
     && gridPoint(state.core) && finite(state.core, ['hp', 'maxHp']) && state.core.maxHp === 1000 && gridPoint(state.flood) && state.flood.maxHp === 1000
     && finite(state.flood, ['hp', 'maxHp', 'baseGeneration', 'expansionPoints', 'growthMultiplier', 'growthStep', 'nextGrowthAt'])

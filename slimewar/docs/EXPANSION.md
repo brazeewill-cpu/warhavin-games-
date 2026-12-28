@@ -28,15 +28,20 @@ non-drag controls remain available.
 
 ## New defenses
 
-These new balance values are provisional. They add strategic options without
-changing existing tower statistics. Each new defense has three upgrade levels
-using the established upgrade price and +35 tower-HP rule.
+All ten buildable defenses and deployed wards start at level 1. Each of
+ten purchases adds 35 maximum HP and restores full structure health.
+For current level L, the price is `Math.round(baseCost * (.7 + L * .35))`.
+Recycling still refunds 60% of total spend rounded down. Higher levels
+use the existing tower record. Older clients cannot load levels above 3.
+
+Run `node scripts/expansion-browser.cjs --tower-upgrades` after building
+for the touch and reload checks. Run without the flag for the full suite.
 
 | Defense | Cost / starting HP | Behavior |
 | --- | --- | --- |
-| Storm coil (`arc`, key 8) | 220 / 110 | Base 28 damage, range 3.6, interval 1.4s; chains through 3 / 4 / 5 distinct cells, up to 2.25 tiles per hop, retaining 65% damage each hop |
-| Mender station (`medic`, key 9) | 200 / 130 | Base range 3.4, pulse 1.5s; repairs 18 / 27 / 36 HP to up to 3 / 4 / 5 damaged living recipients, costing 0.4 points per actual restored HP |
-| Signal spire (`relay`, key 0) | 170 / 110 | Base range 3.5; upkeep 12 points per active second; strongest local attack-rate multiplier 1.15 / 1.25 / 1.35 applies |
+| Storm coil (`arc`, key 8) | 220 / 110 | Base 28 damage, range 3.6, interval 1.4s; chains through 3 to 13 distinct cells, up to 2.25 tiles per hop, retaining 65% damage each hop |
+| Mender station (`medic`, key 9) | 200 / 130 | Base range 3.4, pulse 1.5s; repairs 18 to 108 HP per target, reaching 3 to 13 living recipients, costing 0.4 points per actual restored HP |
+| Signal spire (`relay`, key 0) | 170 / 110 | Base range 3.5; upkeep 12 points per active second; strongest local attack-rate multiplier between 1.15 and 2.15 applies |
 
 Upgrade ranges gain 0.4 tiles per level. Arc damage and interval use the existing
 attack upgrade formulas; Mender intervals use `1.5 / (1 + .12 × (level − 1))`.
